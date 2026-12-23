@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-canvas text-on-surface font-body;
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+  .cool-card-shadow {
+    box-shadow: 0 1px 3px rgba(17, 34, 51, 0.05);
+  }
+  .cool-pill-shadow {
+    box-shadow: 0 1px 2px rgba(17, 34, 51, 0.08);
+  }
+  .masthead-grid {
+    background-image: radial-gradient(rgba(215, 230, 245, 0.12) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+}
