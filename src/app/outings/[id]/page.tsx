@@ -1,0 +1,83 @@
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { computeOutingLedger } from "@/lib/ledger";
+import { OutingWorkspace } from "@/components/outing/OutingWorkspace";
+import type {
+  Contribution,
+  Expense,
+  ExpenseSplit,
+  Outing,
+  OutingMember,
+} from "@/types/database";
+
+export const dynamic = "force-dynamic";
+
+export default async function OutingPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  if (!isSupabaseConfigured()) {
+    return (
+      <div className="min-h-screen bg-canvas flex items-center justify-center px-lg">
+        <div className="bg-surface border border-outline rounded-xl p-lg max-w-md cool-card-shadow text-center">
+          <h1 className="font-headline text-headline-md text-on-surface">Supabase not configured</h1>
+          <p className="font-body text-body-md text-on-surface-muted mt-sm">
+            Add <code className="font-mono text-mono-sm">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
+            <code className="font-mono text-mono-sm">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
+            <code className="font-mono text-mono-sm">.env.local</code>, then restart the dev server.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) redirect("/login");
+
+  const { data: outing, error: outingError } = await supabase
+    .from("outings")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (outingError) {
+    return (
+      <div className="min-h-screen bg-canvas flex items-center justify-center px-lg">
+        <div className="bg-surface border border-outline rounded-xl p-lg max-w-md cool-card-shadow text-center">
+          <h1 className="font-headline text-headline-md text-on-surface">Couldn&apos;t load outing</h1>
+          <p className="font-body text-body-md text-on-surface-muted mt-sm">{outingError.message}</p>
+        </div>
+      </div>
+    );
+  }
+  if (!outing) notFound();
+
+  const [membersRes, contributionsRes, expensesRes, splitsRes] = await Promise.all([
+    supabase.from("outing_members").select("*").eq("outing_id", id).order("sort_order"),
+    supabase.from("contributions").select("*").eq("outing_id", id),
+    supabase.from("expenses").select("*").eq("outing_id", id),
+    supabase.from("expense_splits").select("*").eq("outing_id", id),
+  ]);
+
+  const members = (membersRes.data ?? []) as OutingMember[];
+  const contributions = (contributionsRes.data ?? []) as Contribution[];
+  const expenses = (expensesRes.data ?? []) as Expense[];
+  const splits = (splitsRes.data ?? []) as ExpenseSplit[];
+
+  const ledger = computeOutingLedger({ members, contributions, expenses, expenseSplits: splits });
+
+  return (
+    <OutingWorkspace
+      outing={outing as Outing}
+      members={members}
+      contributions={contributions}
+      expenses={expenses}
+      splits={splits}
+      ledger={ledger}
+    />
+  );
+}
