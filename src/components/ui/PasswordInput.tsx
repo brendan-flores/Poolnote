@@ -10,12 +10,14 @@ export function PasswordInput({
   autoComplete,
   placeholder,
   className,
+  toggleLabel = "password",
 }: {
   id: string;
   name: string;
   autoComplete: string;
   placeholder?: string;
   className?: string;
+  toggleLabel?: string;
 }) {
   const [visible, setVisible] = useState(false);
   return (
@@ -33,7 +35,7 @@ export function PasswordInput({
       />
       <button
         type="button"
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? `Hide ${toggleLabel}` : `Show ${toggleLabel}`}
         aria-pressed={visible}
         onClick={() => setVisible((v) => !v)}
         className="absolute right-0 top-0 w-11 h-11 flex items-center justify-center text-on-surface-muted hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-md"

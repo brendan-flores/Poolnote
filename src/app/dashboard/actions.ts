@@ -4,10 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import {
-  CURRENCY_PRESETS,
-  getCurrencyPreset,
-} from "@/lib/currency";
+import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
+import { getCurrencyPreset } from "@/lib/currency";
 import {
   validateCurrencyCode,
   validateDescription,
@@ -20,6 +18,7 @@ async function requireUser() {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) throw new Error("You must be signed in.");
+  if (!isConfirmedUser(data.user)) throw new Error("Please verify your email address.");
   return supabase;
 }
 
@@ -125,4 +124,3 @@ export async function signOut(): Promise<void> {
   redirect("/login");
 }
 
-export { CURRENCY_PRESETS };

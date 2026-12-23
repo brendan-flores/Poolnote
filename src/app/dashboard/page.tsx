@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { computeOutingLedger } from "@/lib/ledger";
+import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
 import type {
   Contribution,
   Expense,
@@ -40,6 +41,7 @@ export default async function DashboardPage() {
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) redirect("/login");
+  if (!isConfirmedUser(userData.user)) redirect("/login?error=email_not_confirmed");
 
   const { data: outings, error } = await supabase
     .from("outings")
