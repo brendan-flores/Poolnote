@@ -1,0 +1,578 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poolnote — Moalboal Weekend Overview</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#F1F4F8',
+        'surface': '#FFFFFF',
+        'table-header': '#F4F7FA',
+        'table-row-alt': '#F8FAFC',
+        'table-divider': '#E6ECF2',
+        'on-surface': '#121C26',
+        'on-surface-muted': '#526070',
+        'placeholder': '#788696',
+        'surface-subtle': '#E4EAF2',
+        'outline': '#D5DCE6',
+        'input-border': '#C5CFDC',
+        'divider': '#B9C4D4',
+        'primary': '#112233',
+        'on-primary': '#F4F8FC',
+        'masthead-muted': '#DCE8F4',
+        'masthead-divider': '#D7E6F5',
+        'masthead-well': '#07101A',
+        'primary-container': '#E6EFF7',
+        'on-primary-container': '#1E5C8A',
+        'accent': '#1E5C8A',
+        'accent-container': '#E6EFF7',
+        'on-accent-container': '#1E5C8A',
+        'pot-accent': '#4A5A8E',
+        'pot-accent-text': '#364473',
+        'pot-accent-container': '#ECEFF7',
+        'on-pot-accent': '#FFFFFF',
+        'positive': '#166858',
+        'positive-container': '#E2F0EC',
+        'warning': '#8C3048',
+        'warning-container': '#F7E8EC',
+        'on-warning-container': '#8C3048',
+        'destructive': '#B42336',
+        'on-destructive': '#FFFFFF',
+        'avatar-carla-bg': '#DCE8F5',
+        'avatar-carla-text': '#19446B',
+        'avatar-kevin-bg': '#DAEBE8',
+        'avatar-kevin-text': '#135045',
+        'avatar-bea-bg': '#E5E7F5',
+        'avatar-bea-text': '#343C75',
+        'avatar-marco-bg': '#DCE7ED',
+        'avatar-marco-text': '#224859',
+        'avatar-paolo-bg': '#F1E3E8',
+        'avatar-paolo-text': '#75283C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '12px',
+        '2xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons({ attrs: { 'stroke-width': '1.75' } });
+    });
+  </script>
+  <style>
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .cool-card-shadow { box-shadow: 0 1px 3px rgba(17, 34, 51, 0.05); }
+    .cool-pill-shadow { box-shadow: 0 1px 2px rgba(17, 34, 51, 0.08); }
+    .masthead-grid {
+      background-image: radial-gradient(rgba(215, 230, 245, 0.12) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-[390px] mx-auto bg-canvas" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 1. SIGNATURE UNIFIED "TICKET-PASS" MASTHEAD HEADER -->
+    <header class="relative bg-primary text-on-primary rounded-b-2xl px-lg pt-md pb-lg masthead-grid">
+      <!-- Row 1: Utility Nav -->
+      <div class="flex items-center justify-between gap-sm mb-lg">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Back to Dashboard" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/10 border border-white/15 text-on-primary hover:bg-white/15 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 shrink-0">
+          <i data-lucide="chevron-left" class="w-5 h-5" aria-hidden="true"></i>
+        </button>
+
+        <!-- Tiny split-ticket mark + tracked POOLNOTE label -->
+        <div class="inline-flex items-center gap-xs">
+          <svg width="16" height="14" viewBox="0 0 16 14" fill="none" aria-hidden="true" class="text-masthead-muted/80 shrink-0">
+            <rect x="1" y="1" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"></rect>
+            <rect x="5" y="6" width="10" height="7" rx="1.5" fill="#112233" stroke="currentColor" stroke-width="1.4"></rect>
+            <circle cx="10" cy="6" r="1" fill="currentColor"></circle>
+          </svg>
+          <span class="font-headline text-label-md font-medium tracking-widest text-masthead-muted/80 uppercase">POOLNOTE</span>
+        </div>
+
+        <div class="relative shrink-0">
+          <button id="menu-toggle-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Outing options" aria-expanded="false" aria-haspopup="menu" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/10 border border-white/15 text-on-primary hover:bg-white/15 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+            <i data-lucide="more-horizontal" class="w-5 h-5" aria-hidden="true"></i>
+          </button>
+
+          <div id="outing-menu" role="menu" aria-labelledby="menu-toggle-btn" hidden class="absolute right-0 mt-xs w-52 bg-surface border border-outline rounded-lg py-xs z-40 cool-card-shadow">
+            <button type="button" role="menuitem" class="w-full text-left px-md py-sm text-body-sm text-on-surface hover:bg-surface-subtle transition-colors">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Edit Outing</span>
+            </button>
+            <button type="button" role="menuitem" class="w-full text-left px-md py-sm text-body-sm text-on-surface hover:bg-surface-subtle transition-colors">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Regenerate Share Link</span>
+            </button>
+            <div class="my-xs border-t border-dashed border-divider"></div>
+            <button type="button" role="menuitem" class="w-full text-left px-md py-sm text-body-sm text-destructive hover:bg-surface-subtle transition-colors">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm">Archive Outing</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2: Title & Meta -->
+      <div class="mb-lg">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-primary mb-sm">Moalboal Weekend</h1>
+        <div class="flex items-center gap-sm">
+          <span class="inline-flex items-center px-sm py-xs rounded-md bg-white/10 border border-white/15 font-mono text-mono-sm text-masthead-muted">PHP · ₱</span>
+          <span class="inline-flex items-center px-sm py-xs rounded-md bg-white/10 border border-white/15 font-mono text-mono-sm text-masthead-muted tabular-nums">5 members</span>
+        </div>
+      </div>
+
+      <!-- Ticket Perforation Line with left/right semicircular notch cutouts -->
+      <div class="relative -mx-lg my-md flex items-center" aria-hidden="true">
+        <span class="w-3 h-3 -ml-1.5 rounded-full bg-canvas shrink-0"></span>
+        <div class="flex-1 border-t border-dashed border-masthead-divider/25"></div>
+        <span class="w-3 h-3 -mr-1.5 rounded-full bg-canvas shrink-0"></span>
+      </div>
+
+      <!-- Row 3: Integrated Hero Balance -->
+      <div class="pt-xs mb-lg">
+        <div class="flex items-center justify-between gap-sm mb-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-masthead-muted/75">Pot Cash Remaining</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-masthead-muted/65">Cash in hand</span>
+        </div>
+        <p data-design-text-token="display-lg" class="font-display text-display-lg text-white tabular-nums mb-md">₱5,500.00</p>
+
+        <div class="grid grid-cols-2 divide-x divide-white/15">
+          <div class="pr-md">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-masthead-muted/70 mb-xs">Total Pooled</p>
+            <p class="font-body text-body-md font-semibold text-on-primary tabular-nums">₱14,000.00</p>
+          </div>
+          <div class="pl-md">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-masthead-muted/70 mb-xs">Spent from Pot</p>
+            <p class="font-body text-body-md font-semibold text-on-primary tabular-nums">₱8,500.00</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 4: Docked Share Read-Only Strip -->
+      <div class="bg-masthead-well/40 border border-white/15 rounded-xl px-md py-sm flex items-center justify-between gap-sm">
+        <div class="flex items-center gap-sm min-w-0">
+          <i data-lucide="link-2" class="w-4 h-4 text-masthead-muted/70 shrink-0" aria-hidden="true"></i>
+          <div class="flex items-center gap-sm min-w-0">
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-primary truncate">/s/a94f…e21c</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-masthead-muted/70 whitespace-nowrap shrink-0">View-only</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-xs shrink-0">
+          <button id="copy-link-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs h-8 px-md rounded-md bg-surface text-primary font-label text-label-md font-semibold transition-opacity duration-state-change ease-state-change hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-primary" aria-hidden="true"></i>
+            <span id="copy-link-label" class="font-label text-label-md font-semibold">Copy</span>
+          </button>
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Preview public view" class="inline-flex items-center justify-center w-8 h-8 rounded-md bg-white/10 border border-white/15 text-on-primary hover:bg-white/15 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+            <i data-lucide="external-link" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Pill-Docked Navigation Switcher -->
+    <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="px-lg pt-lg">
+      <div role="tablist" aria-label="Outing sections" class="grid grid-cols-2 bg-surface-subtle rounded-xl p-xs">
+        <button role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" tabindex="0" class="py-sm text-center rounded-md bg-surface text-primary font-body text-body-sm font-semibold cool-pill-shadow transition-all duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <span class="font-body text-body-sm font-semibold">Overview</span>
+        </button>
+        <button role="tab" id="tab-ledger" aria-selected="false" aria-controls="panel-ledger" tabindex="-1" class="py-sm text-center rounded-md text-on-surface-muted font-body text-body-sm hover:text-on-surface transition-all duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Ledger <span class="tabular-nums text-label-md text-on-surface-muted ml-xs">9</span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-lg py-lg pb-xl flex flex-col gap-lg">
+      <div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0" class="flex flex-col gap-lg">
+
+        <!-- 3. Total Trip Cost Card -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-xl p-md flex flex-col gap-sm cool-card-shadow">
+          <div class="flex items-baseline justify-between gap-sm whitespace-nowrap">
+            <h2 data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Total Trip Cost</h2>
+            <p data-design-text-token="headline-md" class="font-body text-headline-md text-on-surface tabular-nums">₱12,500.00</p>
+          </div>
+
+          <!-- 2-segment proportional pill bar: 68% Steel Cobalt (Pot), 32% Storm Indigo (Out-of-Pocket) -->
+          <div class="w-full h-2 rounded-full overflow-hidden flex bg-surface-subtle gap-0.5" role="img" aria-label="68 percent from pot, 32 percent out of pocket">
+            <div class="bg-accent h-full rounded-l-full" style="width: 68%;"></div>
+            <div class="bg-pot-accent h-full rounded-r-full" style="width: 32%;"></div>
+          </div>
+
+          <div class="flex items-center justify-between gap-sm whitespace-nowrap">
+            <div class="flex items-center gap-xs">
+              <span class="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">Pot ₱8,500</span>
+            </div>
+            <div class="flex items-center gap-xs">
+              <span class="w-2 h-2 rounded-full bg-pot-accent shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-pot-accent-text tabular-nums">Out-of-Pocket ₱4,000</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4. Members & Standings — ORGANIZED ONE-LINER DATA TABLE -->
+        <section class="flex flex-col gap-sm" aria-labelledby="members-heading">
+          <div class="flex items-center justify-between gap-sm">
+            <h2 id="members-heading" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Members &amp; Standings</h2>
+            <button id="toggle-add-member-btn" type="button" class="inline-flex items-center gap-xs text-label-md text-accent hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm px-xs py-xs">
+              <span class="font-label text-label-md font-semibold">+ Add</span>
+            </button>
+          </div>
+
+          <!-- Compact inline add row -->
+          <form id="add-member-form" class="flex items-center gap-sm" onsubmit="return false;">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex-1 block">
+              <span data-design-text-token="label-md" class="sr-only font-label text-label-md">Add friend&#39;s name</span>
+              <input id="new-member-input" type="text" placeholder="Add friend&#39;s name…" class="w-full h-10 px-md rounded-md bg-surface border border-input-border text-body-md text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+            </label>
+            <button id="confirm-add-member-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="inline-flex items-center justify-center h-10 px-lg rounded-md bg-primary text-surface font-label text-body-sm font-semibold transition-opacity duration-state-change ease-state-change hover:opacity-95 active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0">
+              <span class="font-body text-body-sm font-semibold">Add</span>
+            </button>
+          </form>
+
+          <!-- Strictly Single-Line 5-Column Data Table Card -->
+          <div class="bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
+            <table class="w-full border-collapse table-fixed">
+              <thead>
+                <tr class="bg-table-header border-b border-table-divider h-9">
+                  <th scope="col" class="pl-md pr-xs text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[28%]">MEMBER</th>
+                  <th scope="col" class="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">IN</th>
+                  <th scope="col" class="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">OUT</th>
+                  <th scope="col" class="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[18%]">SHARE</th>
+                  <th scope="col" class="pl-xs pr-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[20%]">NET</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-table-divider">
+                <!-- Row 1: Carla -->
+                <tr class="h-11 bg-surface hover:bg-surface-subtle/40 transition-colors cursor-pointer">
+                  <td class="pl-md pr-xs whitespace-nowrap">
+                    <div class="flex items-center gap-xs min-w-0">
+                      <span class="w-6 h-6 rounded-full bg-avatar-carla-bg text-avatar-carla-text inline-flex items-center justify-center font-label text-label-md font-semibold shrink-0">CA</span>
+                      <span class="font-label text-label-md font-medium text-on-surface truncate">Carla</span>
+                    </div>
+                  </td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱3,000</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱2,000</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface-muted tabular-nums whitespace-nowrap">₱2,500</td>
+                  <td class="pl-xs pr-md text-right font-label text-label-md font-semibold text-positive tabular-nums whitespace-nowrap">+₱2,500</td>
+                </tr>
+
+                <!-- Row 2: Kevin -->
+                <tr class="h-11 bg-table-row-alt hover:bg-surface-subtle/40 transition-colors cursor-pointer">
+                  <td class="pl-md pr-xs whitespace-nowrap">
+                    <div class="flex items-center gap-xs min-w-0">
+                      <span class="w-6 h-6 rounded-full bg-avatar-kevin-bg text-avatar-kevin-text inline-flex items-center justify-center font-label text-label-md font-semibold shrink-0">KE</span>
+                      <span class="font-label text-label-md font-medium text-on-surface truncate">Kevin</span>
+                    </div>
+                  </td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱3,000</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱2,000</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface-muted tabular-nums whitespace-nowrap">₱2,700</td>
+                  <td class="pl-xs pr-md text-right font-label text-label-md font-semibold text-positive tabular-nums whitespace-nowrap">+₱2,300</td>
+                </tr>
+
+                <!-- Row 3: Bea -->
+                <tr class="h-11 bg-surface hover:bg-surface-subtle/40 transition-colors cursor-pointer">
+                  <td class="pl-md pr-xs whitespace-nowrap">
+                    <div class="flex items-center gap-xs min-w-0">
+                      <span class="w-6 h-6 rounded-full bg-avatar-bea-bg text-avatar-bea-text inline-flex items-center justify-center font-label text-label-md font-semibold shrink-0">BE</span>
+                      <span class="font-label text-label-md font-medium text-on-surface truncate">Bea</span>
+                    </div>
+                  </td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱3,000</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱0</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface-muted tabular-nums whitespace-nowrap">₱2,500</td>
+                  <td class="pl-xs pr-md text-right font-label text-label-md font-semibold text-positive tabular-nums whitespace-nowrap">+₱500</td>
+                </tr>
+
+                <!-- Row 4: Marco -->
+                <tr class="h-11 bg-table-row-alt hover:bg-surface-subtle/40 transition-colors cursor-pointer">
+                  <td class="pl-md pr-xs whitespace-nowrap">
+                    <div class="flex items-center gap-xs min-w-0">
+                      <span class="w-6 h-6 rounded-full bg-avatar-marco-bg text-avatar-marco-text inline-flex items-center justify-center font-label text-label-md font-semibold shrink-0">MA</span>
+                      <span class="font-label text-label-md font-medium text-on-surface truncate">Marco</span>
+                    </div>
+                  </td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱3,000</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱0</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface-muted tabular-nums whitespace-nowrap">₱2,600</td>
+                  <td class="pl-xs pr-md text-right font-label text-label-md font-semibold text-positive tabular-nums whitespace-nowrap">+₱400</td>
+                </tr>
+
+                <!-- Row 5: Paolo -->
+                <tr class="h-11 bg-surface hover:bg-surface-subtle/40 transition-colors cursor-pointer">
+                  <td class="pl-md pr-xs whitespace-nowrap">
+                    <div class="flex items-center gap-xs min-w-0">
+                      <span class="w-6 h-6 rounded-full bg-avatar-paolo-bg text-avatar-paolo-text inline-flex items-center justify-center font-label text-label-md font-semibold shrink-0">PA</span>
+                      <span class="font-label text-label-md font-medium text-on-surface truncate">Paolo</span>
+                    </div>
+                  </td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱2,000</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">₱0</td>
+                  <td class="px-xs text-right font-label text-label-md text-on-surface-muted tabular-nums whitespace-nowrap">₱2,200</td>
+                  <td class="pl-xs pr-md text-right font-label text-label-md font-semibold text-warning tabular-nums whitespace-nowrap">−₱200</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Quiet compact footer strip inside bottom of table card -->
+            <div class="bg-table-row-alt border-t border-table-divider px-md py-sm">
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">Net = (In + Out) − Share · Tap row to edit</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Collapsible "Suggested Settlements" — ORGANIZED ONE-LINER TABLE -->
+        <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
+          <button id="settlements-toggle" type="button" aria-expanded="true" aria-controls="settlements-body" class="w-full px-lg py-md flex items-center justify-between gap-sm text-left hover:bg-surface-subtle/50 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Suggested Settlements</h2>
+            <i id="settlements-chevron" data-lucide="chevron-up" class="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+          </button>
+
+          <div id="settlements-body" class="border-t border-table-divider">
+            <table class="w-full border-collapse">
+              <thead>
+                <tr class="bg-table-header border-b border-table-divider h-8">
+                  <th scope="col" class="pl-lg pr-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">TRANSFER</th>
+                  <th scope="col" class="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">TYPE</th>
+                  <th scope="col" class="pl-sm pr-lg text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">AMOUNT</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Direct transfer row -->
+                <tr class="h-11 bg-surface">
+                  <td class="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs">
+                      <span>Paolo</span>
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+                      <span class="sr-only">to</span>
+                      <span>Carla</span>
+                    </span>
+                  </td>
+                  <td class="px-sm whitespace-nowrap">
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-warning-container text-warning font-label text-label-md font-medium">Direct</span>
+                  </td>
+                  <td class="pl-sm pr-lg text-right font-body text-body-sm font-semibold text-warning tabular-nums whitespace-nowrap">₱200.00</td>
+                </tr>
+
+                <!-- Subtle dashed perforation separator -->
+                <tr>
+                  <td colspan="3" class="p-0">
+                    <div class="border-t border-dashed border-divider"></div>
+                  </td>
+                </tr>
+
+                <!-- Pot Refund rows -->
+                <tr class="h-11 bg-surface border-b border-table-divider">
+                  <td class="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs">
+                      <span>Pot</span>
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+                      <span class="sr-only">to</span>
+                      <span>Carla</span>
+                    </span>
+                  </td>
+                  <td class="px-sm whitespace-nowrap">
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium">Refund</span>
+                  </td>
+                  <td class="pl-sm pr-lg text-right font-body text-body-sm font-semibold text-on-surface tabular-nums whitespace-nowrap">₱2,300.00</td>
+                </tr>
+
+                <tr class="h-11 bg-table-row-alt border-b border-table-divider">
+                  <td class="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs">
+                      <span>Pot</span>
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+                      <span class="sr-only">to</span>
+                      <span>Kevin</span>
+                    </span>
+                  </td>
+                  <td class="px-sm whitespace-nowrap">
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium">Refund</span>
+                  </td>
+                  <td class="pl-sm pr-lg text-right font-body text-body-sm font-semibold text-on-surface tabular-nums whitespace-nowrap">₱2,300.00</td>
+                </tr>
+
+                <tr class="h-11 bg-surface border-b border-table-divider">
+                  <td class="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs">
+                      <span>Pot</span>
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+                      <span class="sr-only">to</span>
+                      <span>Bea</span>
+                    </span>
+                  </td>
+                  <td class="px-sm whitespace-nowrap">
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium">Refund</span>
+                  </td>
+                  <td class="pl-sm pr-lg text-right font-body text-body-sm font-semibold text-on-surface tabular-nums whitespace-nowrap">₱500.00</td>
+                </tr>
+
+                <tr class="h-11 bg-table-row-alt">
+                  <td class="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+                    <span class="inline-flex items-center gap-xs">
+                      <span>Pot</span>
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+                      <span class="sr-only">to</span>
+                      <span>Marco</span>
+                    </span>
+                  </td>
+                  <td class="px-sm whitespace-nowrap">
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium">Refund</span>
+                  </td>
+                  <td class="pl-sm pr-lg text-right font-body text-body-sm font-semibold text-on-surface tabular-nums whitespace-nowrap">₱400.00</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <!-- Compact footer strip -->
+            <div class="bg-table-header border-t border-table-divider px-lg py-sm flex items-center justify-between gap-sm whitespace-nowrap">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Pot refunds total</span>
+              <span class="font-label text-label-md font-semibold text-on-surface tabular-nums">₱5,500.00</span>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- Ledger Tab Panel (hidden by default) -->
+      <div role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger" tabindex="0" hidden class="bg-surface border border-outline rounded-xl p-lg text-center cool-card-shadow">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">9 recorded transactions in Ledger.</p>
+      </div>
+    </main>
+
+    <!-- 6. Bottom Action Bar (at very bottom below all cards) -->
+    <footer class="mt-auto bg-surface border-t border-outline px-lg py-md">
+      <div class="grid grid-cols-2 gap-sm">
+        <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-xs h-11 px-md rounded-md bg-surface border border-accent/45 text-accent font-body text-body-sm font-semibold transition-colors duration-state-change ease-state-change hover:bg-accent-container/60 active:bg-accent-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="font-body text-body-sm font-semibold">Contribution</span>
+        </button>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-xs h-11 px-md rounded-md bg-primary text-surface font-body text-body-sm font-semibold transition-opacity duration-state-change ease-state-change hover:opacity-95 active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
+          <span class="font-body text-body-sm font-semibold">Expense</span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // Overflow menu toggle
+    const menuBtn = document.getElementById('menu-toggle-btn');
+    const outingMenu = document.getElementById('outing-menu');
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = !outingMenu.hidden;
+      outingMenu.hidden = isOpen;
+      menuBtn.setAttribute('aria-expanded', String(!isOpen));
+    });
+    document.addEventListener('click', () => {
+      if (!outingMenu.hidden) {
+        outingMenu.hidden = true;
+        menuBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    // Copy link feedback
+    const copyBtn = document.getElementById('copy-link-btn');
+    const copyLabel = document.getElementById('copy-link-label');
+    copyBtn.addEventListener('click', () => {
+      copyLabel.textContent = 'Copied';
+      setTimeout(() => { copyLabel.textContent = 'Copy'; }, 1500);
+    });
+
+    // Collapsible Suggested Settlements
+    const settlementsToggle = document.getElementById('settlements-toggle');
+    const settlementsBody = document.getElementById('settlements-body');
+    const settlementsChevron = document.getElementById('settlements-chevron');
+    settlementsToggle.addEventListener('click', () => {
+      const expanded = settlementsToggle.getAttribute('aria-expanded') === 'true';
+      settlementsToggle.setAttribute('aria-expanded', String(!expanded));
+      settlementsBody.hidden = expanded;
+      settlementsChevron.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+    });
+
+    // Tabs switching
+    const tabOverview = document.getElementById('tab-overview');
+    const tabLedger = document.getElementById('tab-ledger');
+    const panelOverview = document.getElementById('panel-overview');
+    const panelLedger = document.getElementById('panel-ledger');
+
+    function activateTab(activeTab, inactiveTab, activePanel, inactivePanel) {
+      activeTab.setAttribute('aria-selected', 'true');
+      activeTab.setAttribute('tabindex', '0');
+      activeTab.classList.add('bg-surface', 'text-primary', 'font-semibold', 'cool-pill-shadow');
+      activeTab.classList.remove('text-on-surface-muted');
+
+      inactiveTab.setAttribute('aria-selected', 'false');
+      inactiveTab.setAttribute('tabindex', '-1');
+      inactiveTab.classList.remove('bg-surface', 'text-primary', 'font-semibold', 'cool-pill-shadow');
+      inactiveTab.classList.add('text-on-surface-muted');
+
+      activePanel.hidden = false;
+      inactivePanel.hidden = true;
+    }
+
+    tabOverview.addEventListener('click', () => activateTab(tabOverview, tabLedger, panelOverview, panelLedger));
+    tabLedger.addEventListener('click', () => activateTab(tabLedger, tabOverview, panelLedger, panelOverview));
+  </script>
+
+
+</body></html>

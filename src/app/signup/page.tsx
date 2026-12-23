@@ -5,6 +5,7 @@ import { PoolnoteLockup } from "@/components/brand/PoolnoteLogo";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export default async function SignupPage() {
     try {
       const supabase = await createClient();
       const { data } = await supabase.auth.getUser();
-      if (data.user) redirect("/dashboard");
+      if (isConfirmedUser(data.user)) redirect("/dashboard");
     } catch {
       // fall through to signup form
     }

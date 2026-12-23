@@ -1,0 +1,316 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poolnote — Track group outing funds</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#F1F4F8',
+        'surface': '#FFFFFF',
+        'table-header': '#F4F7FA',
+        'table-row-alt': '#F8FAFC',
+        'table-divider': '#E6ECF2',
+        'on-surface': '#121C26',
+        'on-surface-muted': '#526070',
+        'placeholder': '#788696',
+        'surface-subtle': '#E4EAF2',
+        'outline': '#D5DCE6',
+        'input-border': '#C5CFDC',
+        'divider': '#B9C4D4',
+        'primary': '#112233',
+        'on-primary': '#F4F8FC',
+        'masthead-muted': '#DCE8F4',
+        'masthead-divider': '#D7E6F5',
+        'masthead-well': '#07101A',
+        'primary-container': '#E6EFF7',
+        'on-primary-container': '#1E5C8A',
+        'accent': '#1E5C8A',
+        'accent-container': '#E6EFF7',
+        'on-accent-container': '#1E5C8A',
+        'pot-accent': '#4A5A8E',
+        'pot-accent-text': '#364473',
+        'pot-accent-container': '#ECEFF7',
+        'on-pot-accent': '#FFFFFF',
+        'positive': '#166858',
+        'positive-container': '#E2F0EC',
+        'warning': '#8C3048',
+        'warning-container': '#F7E8EC',
+        'on-warning-container': '#8C3048',
+        'destructive': '#B42336',
+        'on-destructive': '#FFFFFF',
+        'avatar-carla-bg': '#DCE8F5',
+        'avatar-carla-text': '#19446B',
+        'avatar-kevin-bg': '#DAEBE8',
+        'avatar-kevin-text': '#135045',
+        'avatar-bea-bg': '#E5E7F5',
+        'avatar-bea-text': '#343C75',
+        'avatar-marco-bg': '#DCE7ED',
+        'avatar-marco-text': '#224859',
+        'avatar-paolo-bg': '#F1E3E8',
+        'avatar-paolo-text': '#75283C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '12px',
+        '2xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons({ attrs: { 'stroke-width': '1.75' } });
+    });
+  </script>
+  <style>
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .cool-card-shadow { box-shadow: 0 1px 3px rgba(17, 34, 51, 0.05); }
+    .masthead-grid {
+      background-image: radial-gradient(rgba(215, 230, 245, 0.12) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-[390px] mx-auto bg-canvas" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 1. Compact Midnight Slate Brand Header (sticky) -->
+    <header class="sticky top-0 z-30 bg-primary text-on-primary rounded-b-2xl px-lg py-md flex items-center justify-between gap-sm masthead-grid">
+      <div class="flex items-center gap-sm min-w-0">
+        <svg width="20" height="18" viewBox="0 0 16 14" fill="none" aria-hidden="true" class="text-masthead-muted shrink-0">
+          <rect x="1" y="1" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"></rect>
+          <rect x="5" y="6" width="10" height="7" rx="1.5" fill="#112233" stroke="currentColor" stroke-width="1.4"></rect>
+          <circle cx="10" cy="6" r="1" fill="currentColor"></circle>
+        </svg>
+        <span class="font-headline text-title-md font-bold tracking-wider text-on-primary uppercase truncate">POOLNOTE</span>
+      </div>
+
+      <a href="/login" class="h-8 px-md bg-white/10 border border-white/15 rounded-full inline-flex items-center justify-center hover:bg-white/15 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40">
+        <span class="font-label text-label-md font-medium text-on-primary">Sign in</span>
+      </a>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 flex flex-col">
+
+      <!-- 2. Hero Section -->
+      <section class="px-lg pt-xl pb-lg" aria-label="Introduction">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">
+          Track group outing funds. Share one live link.
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted mt-md">
+          Manage a shared pot and itemized expenses in one ledger. Friends open your view-only link with no account required.
+        </p>
+
+        <div class="mt-xl">
+          <a href="/login" class="w-full h-12 px-lg bg-primary text-on-primary rounded-md inline-flex items-center justify-center hover:opacity-95 active:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+            <span class="font-body text-body-md font-semibold text-on-primary">Get started</span>
+          </a>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted text-center mt-sm">
+            Free to use · PHP (₱) default &amp; multi-currency
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. Compact Live-View Preview Card -->
+      <section class="px-lg py-sm" aria-label="Live view-only preview">
+        <div class="bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
+          <!-- Top Preview Strip -->
+          <div class="bg-table-header border-b border-table-divider px-md py-sm flex items-center justify-between gap-sm">
+            <div class="flex items-center gap-xs text-on-surface-muted min-w-0">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted truncate">View-only preview</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-muted shrink-0">/s/a94f…e21c</span>
+          </div>
+
+          <!-- Preview Body -->
+          <div class="p-md space-y-md">
+            <!-- Title Row -->
+            <div class="flex items-baseline justify-between gap-sm">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Moalboal Weekend</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted shrink-0 tabular-nums">5 members</span>
+            </div>
+
+            <!-- Metric Row -->
+            <div class="bg-table-row-alt border border-table-divider rounded-lg px-md py-sm grid grid-cols-2 divide-x divide-table-divider">
+              <div class="pr-md">
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Pot Remaining</p>
+                <p data-design-text-token="headline-md" class="font-body text-headline-md text-on-surface tabular-nums mt-0.5">₱5,500.00</p>
+              </div>
+              <div class="pl-md">
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Total Trip Cost</p>
+                <p data-design-text-token="title-md" class="font-body text-title-md text-on-surface tabular-nums mt-0.5">₱12,500.00</p>
+              </div>
+            </div>
+
+            <!-- Thin 2-Segment Bar -->
+            <div class="space-y-xs">
+              <div class="h-2 w-full rounded-full bg-surface-subtle overflow-hidden flex gap-0.5" role="img" aria-label="68% funded from shared pot, 32% paid out of pocket">
+                <div class="h-full bg-accent rounded-l-full" style="width: 68%"></div>
+                <div class="h-full bg-pot-accent rounded-r-full" style="width: 32%"></div>
+              </div>
+              <div class="flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs">
+                  <span class="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Pot · 68%</span>
+                </div>
+                <div class="flex items-center gap-xs">
+                  <span class="w-2 h-2 rounded-full bg-pot-accent shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-pot-accent-text">Out-of-pocket · 32%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Compact 3-Row Standing Snippet (One-liner rows) -->
+            <div class="border-t border-table-divider divide-y divide-table-divider">
+              <div class="h-10 flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs">
+                  <span class="w-6 h-6 rounded-full bg-avatar-carla-bg text-avatar-carla-text inline-flex items-center justify-center font-label text-label-sm font-semibold shrink-0">CA</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Carla</span>
+                </div>
+                <span class="font-label text-label-md font-semibold text-positive tabular-nums">+₱2,500.00</span>
+              </div>
+              <div class="h-10 flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs">
+                  <span class="w-6 h-6 rounded-full bg-avatar-kevin-bg text-avatar-kevin-text inline-flex items-center justify-center font-label text-label-sm font-semibold shrink-0">KE</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Kevin</span>
+                </div>
+                <span class="font-label text-label-md font-semibold text-positive tabular-nums">+₱2,300.00</span>
+              </div>
+              <div class="h-10 flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs">
+                  <span class="w-6 h-6 rounded-full bg-avatar-paolo-bg text-avatar-paolo-text inline-flex items-center justify-center font-label text-label-sm font-semibold shrink-0">PA</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Paolo</span>
+                </div>
+                <span class="font-label text-label-md font-semibold text-warning tabular-nums">−₱200.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Core Features Card -->
+      <section class="px-lg pt-xl pb-xl" aria-label="How it works">
+        <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface mb-md">How it works</h2>
+
+        <div class="bg-surface border border-outline rounded-xl divide-y divide-table-divider cool-card-shadow">
+          <!-- Row 1 -->
+          <div class="p-lg flex items-start gap-md">
+            <div class="w-9 h-9 rounded-lg bg-accent-container text-accent flex items-center justify-center shrink-0" aria-hidden="true">
+              <i data-lucide="wallet" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Shared pot + itemized splits</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted mt-xs">
+                Log pool contributions and split expenses equally, for selected friends, or by custom amounts—including out-of-pocket reimbursements.
+              </p>
+            </div>
+          </div>
+
+          <!-- Row 2 -->
+          <div class="p-lg flex items-start gap-md">
+            <div class="w-9 h-9 rounded-lg bg-accent-container text-accent flex items-center justify-center shrink-0" aria-hidden="true">
+              <i data-lucide="users" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Dynamic member roster</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted mt-xs">
+                Add or rename friends anytime. Every update carries straight into forms, splits, and net balances.
+              </p>
+            </div>
+          </div>
+
+          <!-- Row 3 -->
+          <div class="p-lg flex items-start gap-md">
+            <div class="w-9 h-9 rounded-lg bg-accent-container text-accent flex items-center justify-center shrink-0" aria-hidden="true">
+              <i data-lucide="link-2" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface text-balance">View-only sharing, organizer-only edits</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted mt-xs">
+                Sign in to manage multiple outings. Friends check live totals from chat links without creating an account or risking accidental edits.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 5. Minimal Closing Strip / Footer -->
+    <footer class="border-t border-outline px-lg py-xl mt-sm bg-canvas">
+      <div class="flex items-center justify-between gap-sm">
+        <span class="font-headline text-body-sm font-bold tracking-wider text-on-surface uppercase">POOLNOTE</span>
+        <div class="flex items-center gap-lg">
+          <a href="/login" class="font-label text-label-md font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded">
+            Sign in
+          </a>
+          <a href="/login?mode=signup" class="font-label text-label-md font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded">
+            Create account
+          </a>
+        </div>
+      </div>
+      <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted mt-sm">
+        Built for clear group trips on mobile and desktop.
+      </p>
+    </footer>
+
+  </div>
+
+
+</body></html>

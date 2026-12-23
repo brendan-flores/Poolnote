@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { formatMinor } from "@/lib/currency";
 import type { CurrencyCode, MemberStanding } from "@/types/database";
 import { MemberAvatar } from "./MemberAvatar";
-import { ConfirmDialog } from "@/components/ui/FormModal";
+import { ConfirmDialog, FormModal } from "@/components/ui/FormModal";
 import { cn } from "@/lib/utils";
 
 type MemberActionResult = { ok: true } | { ok: false; error: string };
@@ -31,7 +30,7 @@ export function MemberStandingsTable({
 }) {
   const [newName, setNewName] = useState("");
   const [pending, setPending] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTarget, setEditTarget] = useState<MemberStanding | null>(null);
   const [editName, setEditName] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<MemberStanding | null>(null);
   const [deletePending, setDeletePending] = useState(false);
@@ -47,14 +46,20 @@ export function MemberStandingsTable({
     else setNewName("");
   }
 
-  async function handleRename(memberId: string) {
+  function openEdit(s: MemberStanding) {
+    setEditTarget(s);
+    setEditName(s.member.name);
+  }
+
+  async function handleRename(e: React.FormEvent) {
+    e.preventDefault();
     const name = editName.trim();
-    if (!name || !onRenameMember) return;
+    if (!name || !editTarget || !onRenameMember) return;
     setPending(true);
-    const res = await onRenameMember(memberId, name);
+    const res = await onRenameMember(editTarget.member.id, name);
     setPending(false);
     if (!res.ok) toast.error(res.error);
-    else setEditingId(null);
+    else setEditTarget(null);
   }
 
   async function handleDelete() {
@@ -142,85 +147,43 @@ export function MemberStandingsTable({
                 const net = s.net_balance_cents;
                 const netClass =
                   net > 0 ? "text-positive" : net < 0 ? "text-warning" : "text-on-surface-muted";
-                const netText =
-                  net === 0 ? "₱0" : formatMinor(net, currencyCode, { signed: true, compactWhole: true });
-                const isEditing = editingId === s.member.id;
+                const netText = formatMinor(net, currencyCode, { signed: true, compactWhole: true });
                 return (
                   <tr
                     key={s.member.id}
                     className={cn(
                       "h-11 transition-colors",
                       i % 2 === 0 ? "bg-surface" : "bg-table-row-alt",
-                      onMemberClick && "hover:bg-surface-subtle/40 cursor-pointer"
+                      (!readOnly || Boolean(onMemberClick)) && "hover:bg-surface-subtle/40 cursor-pointer"
                     )}
                     onClick={() => {
-                      if (isEditing) return;
                       if (readOnly && onMemberClick) onMemberClick(s.member.id);
-                      else if (!readOnly) {
-                        setEditingId(s.member.id);
-                        setEditName(s.member.name);
-                      }
+                      else if (!readOnly) openEdit(s);
                     }}
                   >
                     <td className="pl-md pr-xs whitespace-nowrap">
-                      {isEditing ? (
-                        <div className="flex items-center gap-xs" onClick={(e) => e.stopPropagation()}>
-                          <MemberAvatar name={s.member.name} index={i} />
-                          <input
-                            autoFocus
-                            value={editName}
-                            onChange={(e) => setEditName(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") { e.preventDefault(); handleRename(s.member.id); }
-                              if (e.key === "Escape") setEditingId(null);
-                            }}
-                            maxLength={50}
-                            className="flex-1 min-w-0 h-8 px-sm rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
-                          />
-                          <button
-                            type="button"
-                            aria-label="Save name"
-                            onClick={() => handleRename(s.member.id)}
-                            className="text-accent font-label text-label-md font-semibold"
-                          >
-                            Save
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Cancel rename"
-                            onClick={() => setEditingId(null)}
-                            className="text-on-surface-muted"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ) : (
+                      {readOnly && !onMemberClick ? (
                         <div className="flex items-center gap-xs min-w-0">
                           <MemberAvatar name={s.member.name} index={i} />
                           <span className="font-label text-label-md font-medium text-on-surface truncate">
                             {s.member.name}
                           </span>
-                          {!readOnly && (
-                            <span className="ml-auto flex items-center gap-xs" onClick={(e) => e.stopPropagation()}>
-                              <button
-                                type="button"
-                                aria-label={`Rename ${s.member.name}`}
-                                onClick={() => { setEditingId(s.member.id); setEditName(s.member.name); }}
-                                className="text-on-surface-muted hover:text-on-surface"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                aria-label={`Remove ${s.member.name}`}
-                                onClick={() => setDeleteTarget(s)}
-                                className="text-on-surface-muted hover:text-destructive"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </span>
-                          )}
                         </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (readOnly && onMemberClick) onMemberClick(s.member.id);
+                            else if (!readOnly) openEdit(s);
+                          }}
+                          className="flex items-center gap-xs w-full min-w-0 text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          <MemberAvatar name={s.member.name} index={i} />
+                          <span className="font-label text-label-md font-medium text-on-surface truncate">
+                            {s.member.name}
+                          </span>
+                        </button>
                       )}
                     </td>
                     <td className="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">
@@ -232,7 +195,7 @@ export function MemberStandingsTable({
                     <td className="px-xs text-right font-label text-label-md text-on-surface-muted tabular-nums whitespace-nowrap">
                       {formatMinor(s.total_share_cents, currencyCode, { compactWhole: true })}
                     </td>
-                    <td className={cn("pl-xs pr-md text-right font-label text-label-md font-semibold tabular-nums whitespace-nowrap", netClass)}>
+                    <td className={cn("pl-xs pr-md text-right font-label text-label-md tabular-nums whitespace-nowrap", net !== 0 && "font-semibold", netClass)}>
                       {netText}
                     </td>
                   </tr>
@@ -247,6 +210,61 @@ export function MemberStandingsTable({
           </p>
         </div>
       </div>
+
+      <FormModal
+        open={editTarget !== null}
+        onOpenChange={(o) => !o && setEditTarget(null)}
+        title="Edit member"
+        footer={
+          <div className="flex gap-sm">
+            <button
+              type="button"
+              onClick={() => setEditTarget(null)}
+              className="flex-1 h-11 rounded-md border border-outline bg-surface font-body text-body-sm font-semibold text-on-surface hover:bg-surface-subtle transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="edit-member-form"
+              disabled={pending || !editName.trim()}
+              className="flex-1 h-11 rounded-md bg-primary text-on-primary font-body text-body-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-60"
+            >
+              {pending ? "Saving…" : "Save"}
+            </button>
+          </div>
+        }
+      >
+        <form id="edit-member-form" onSubmit={handleRename} className="flex flex-col gap-md">
+          <div className="flex flex-col gap-xs">
+            <label htmlFor="edit-member-name" className="font-label text-label-md text-on-surface-muted">
+              Name
+            </label>
+            <input
+              id="edit-member-name"
+              type="text"
+              autoFocus
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              maxLength={50}
+              className="w-full h-11 px-md rounded-md bg-surface border border-input-border font-body text-body-md text-on-surface focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+            />
+          </div>
+          {onDeleteMember && (
+            <button
+              type="button"
+              onClick={() => {
+                const target = editTarget;
+                setEditTarget(null);
+                if (target) setDeleteTarget(target);
+              }}
+              className="self-start font-label text-label-md font-semibold text-destructive hover:opacity-80 transition-opacity"
+            >
+              Remove member
+            </button>
+          )}
+        </form>
+      </FormModal>
 
       <ConfirmDialog
         open={deleteTarget !== null}

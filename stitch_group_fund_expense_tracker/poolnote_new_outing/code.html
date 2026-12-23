@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poolnote — New Outing</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#F1F4F8',
+        'surface': '#FFFFFF',
+        'table-header': '#F4F7FA',
+        'table-row-alt': '#F8FAFC',
+        'table-divider': '#E6ECF2',
+        'on-surface': '#121C26',
+        'on-surface-muted': '#526070',
+        'placeholder': '#788696',
+        'surface-subtle': '#E4EAF2',
+        'outline': '#D5DCE6',
+        'input-border': '#C5CFDC',
+        'divider': '#B9C4D4',
+        'primary': '#112233',
+        'on-primary': '#F4F8FC',
+        'masthead-muted': '#DCE8F4',
+        'masthead-divider': '#D7E6F5',
+        'masthead-well': '#07101A',
+        'primary-container': '#E6EFF7',
+        'on-primary-container': '#1E5C8A',
+        'accent': '#1E5C8A',
+        'accent-container': '#E6EFF7',
+        'on-accent-container': '#1E5C8A',
+        'pot-accent': '#4A5A8E',
+        'pot-accent-text': '#364473',
+        'pot-accent-container': '#ECEFF7',
+        'on-pot-accent': '#FFFFFF',
+        'positive': '#166858',
+        'positive-container': '#E2F0EC',
+        'warning': '#8C3048',
+        'warning-container': '#F7E8EC',
+        'on-warning-container': '#8C3048',
+        'destructive': '#B42336',
+        'on-destructive': '#FFFFFF',
+        'avatar-carla-bg': '#DCE8F5',
+        'avatar-carla-text': '#19446B',
+        'avatar-kevin-bg': '#DAEBE8',
+        'avatar-kevin-text': '#135045',
+        'avatar-bea-bg': '#E5E7F5',
+        'avatar-bea-text': '#343C75',
+        'avatar-marco-bg': '#DCE7ED',
+        'avatar-marco-text': '#224859',
+        'avatar-paolo-bg': '#F1E3E8',
+        'avatar-paolo-text': '#75283C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '12px',
+        '2xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons({ attrs: { 'stroke-width': '1.75' } });
+    });
+  </script>
+  <style>
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .cool-pill-shadow { box-shadow: 0 1px 2px rgba(17, 34, 51, 0.08); }
+    .masthead-grid {
+      background-image: radial-gradient(rgba(215, 230, 245, 0.12) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-on-surface font-body antialiased">
+  <div class="relative min-h-[884px] flex flex-col max-w-[390px] mx-auto bg-canvas overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Background Layer: Midnight Slate brand header & My Outings row peeking at top -->
+    <div aria-hidden="true" class="flex flex-col">
+      <div class="bg-primary text-on-primary rounded-b-2xl px-lg py-md flex items-center justify-between gap-sm masthead-grid">
+        <div class="flex items-center gap-sm min-w-0">
+          <svg width="20" height="18" viewBox="0 0 16 14" fill="none" class="text-masthead-muted shrink-0">
+            <rect x="1" y="1" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"></rect>
+            <rect x="5" y="6" width="10" height="7" rx="1.5" fill="#112233" stroke="currentColor" stroke-width="1.4"></rect>
+            <circle cx="10" cy="6" r="1" fill="currentColor"></circle>
+          </svg>
+          <span class="font-headline text-title-md font-bold tracking-wider text-on-primary uppercase truncate">POOLNOTE</span>
+        </div>
+        <div class="inline-flex items-center gap-xs">
+          <span class="w-8 h-8 rounded-full bg-avatar-carla-bg text-avatar-carla-text flex items-center justify-center">
+            <span class="font-label text-label-md font-semibold">CA</span>
+          </span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-masthead-muted"></i>
+        </div>
+      </div>
+
+      <div class="px-lg pt-md flex items-center justify-between gap-sm">
+        <p data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">My Outings</p>
+        <button type="button" tabindex="-1" class="inline-flex items-center justify-center gap-xs h-9 px-md rounded-md bg-primary text-surface">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="font-body text-body-sm font-semibold">New outing</span>
+        </button>
+      </div>
+
+      <div class="px-lg pt-md pb-md">
+        <div class="grid grid-cols-2 bg-surface-subtle rounded-xl p-xs">
+          <div class="py-sm text-center rounded-md bg-surface text-primary font-body text-body-sm font-semibold cool-pill-shadow">
+            <span>Active <span class="tabular-nums text-label-md text-on-surface-muted ml-xs">3</span></span>
+          </div>
+          <div class="py-sm text-center rounded-md text-on-surface-muted font-body text-body-sm">
+            <span>Archived <span class="tabular-nums text-label-md text-on-surface-muted ml-xs">2</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dimmed Backdrop Overlay -->
+    <div aria-hidden="true" class="fixed inset-0 max-w-[390px] mx-auto bg-primary/50 z-10 pointer-events-none"></div>
+
+    <!-- Bottom Sheet Drawer ("New Outing") -->
+    <section role="dialog" aria-modal="true" aria-labelledby="sheet-title" class="relative z-20 -mt-sm flex-1 flex flex-col bg-surface rounded-t-2xl border-t border-outline">
+      <!-- 1. Sheet Drag Handle & Header (sticky top of sheet) -->
+      <header class="sticky top-0 z-30 bg-surface rounded-t-2xl border-b border-outline px-lg pt-sm pb-md flex flex-col gap-sm">
+        <div class="w-9 h-1 rounded-full bg-divider mx-auto" aria-hidden="true"></div>
+        <div class="flex items-center justify-between gap-sm">
+          <h1 id="sheet-title" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">New Outing</h1>
+          <button type="button" aria-label="Close New Outing" class="inline-flex items-center justify-center w-8 h-8 -mr-xs rounded-md text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- 2. Scrollable Form Body -->
+      <form class="flex-1 px-lg py-lg flex flex-col gap-lg" onsubmit="return false;">
+
+        <!-- a. Outing Name Field (required) -->
+        <div class="flex flex-col gap-xs">
+          <label for="outing-name" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Outing name</label>
+          <input id="outing-name" type="text" value="Baguio Weekend" class="w-full h-11 px-md rounded-md bg-surface border border-input-border font-body text-body-md text-on-surface focus:border-accent focus:ring-2 focus:ring-accent/25 focus:outline-none">
+        </div>
+
+        <!-- b. Description Field (optional) -->
+        <div class="flex flex-col gap-xs">
+          <label for="outing-desc" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Description (optional)</label>
+          <textarea id="outing-desc" rows="2" placeholder="e.g., 3-day trip, cabin stay, food &amp; transport" class="w-full px-md py-sm rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder resize-none focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"></textarea>
+        </div>
+
+        <!-- c. Currency Selector -->
+        <div class="flex flex-col gap-xs">
+          <label for="outing-currency" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Currency</label>
+          <div class="relative">
+            <select id="outing-currency" class="w-full h-11 pl-md pr-xl rounded-md bg-surface border border-input-border font-body text-body-md text-on-surface appearance-none bg-none focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+              <option selected>PHP — Philippine Peso (₱)</option>
+              <option>USD — US Dollar ($)</option>
+              <option>EUR — Euro (€)</option>
+              <option>JPY — Japanese Yen (¥)</option>
+              <option>SGD — Singapore Dollar (S$)</option>
+              <option>KRW — South Korean Won (₩)</option>
+              <option>AUD — Australian Dollar (A$)</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-on-surface-muted pointer-events-none absolute right-md top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+          </div>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
+            Defaults to PHP. Also supports USD, EUR, JPY, SGD, KRW, and AUD.
+          </p>
+        </div>
+
+        <!-- d. Starting Members Section (optional quick setup) -->
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Members (optional)</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">3 added</span>
+          </div>
+
+          <div class="flex items-center gap-sm">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex-1 block">
+              <span data-design-text-token="label-md" class="sr-only font-label text-label-md">Add friend&#39;s name</span>
+              <input type="text" placeholder="Add friend&#39;s name…" class="w-full h-10 px-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+            </label>
+            <button type="button" class="inline-flex items-center justify-center h-10 px-lg rounded-md bg-accent-container border border-accent/35 text-accent hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0">
+              <span class="font-label text-label-md font-semibold">Add</span>
+            </button>
+          </div>
+
+          <!-- Wrapping row of 3 removable member pills -->
+          <div class="flex flex-wrap items-center gap-sm">
+            <span class="inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Carla</span>
+              <button type="button" aria-label="Remove Carla" class="inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface">
+                <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </span>
+
+            <span class="inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Kevin</span>
+              <button type="button" aria-label="Remove Kevin" class="inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface">
+                <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </span>
+
+            <span class="inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface">
+              <span data-design-text-token="label-md" class="font-label text-label-md">Bea</span>
+              <button type="button" aria-label="Remove Bea" class="inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface">
+                <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
+            </span>
+          </div>
+
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
+            You can add, rename, or remove friends anytime later.
+          </p>
+        </div>
+
+        <!-- e. Automatic Share Link Info Strip -->
+        <div class="bg-table-row-alt border border-outline rounded-xl px-md py-sm flex items-start gap-sm">
+          <i data-lucide="link-2" class="w-4 h-4 text-accent shrink-0 mt-0.5" aria-hidden="true"></i>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted text-balance">
+            A unique view-only link (<span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface">/s/…</span>) will be generated automatically so friends can open it without logging in.
+          </p>
+        </div>
+
+      </form>
+
+      <!-- 3. Sticky Sheet Footer -->
+      <footer class="sticky bottom-0 z-30 bg-surface border-t border-outline px-lg py-md flex items-center gap-sm">
+        <button type="button" class="w-1/3 h-[44px] px-md rounded-md bg-surface border border-outline text-on-surface flex items-center justify-center transition-colors duration-state-change ease-state-change hover:bg-surface-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0">
+          <span class="font-body text-body-sm font-semibold">Cancel</span>
+        </button>
+
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="flex-1 h-[44px] px-md rounded-md bg-primary text-surface flex items-center justify-center transition-opacity duration-state-change ease-state-change hover:opacity-95 active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <span class="font-body text-body-sm font-semibold">Create Outing</span>
+        </button>
+      </footer>
+    </section>
+
+  </div>
+
+
+</body></html>
