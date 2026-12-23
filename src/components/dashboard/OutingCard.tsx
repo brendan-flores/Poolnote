@@ -77,11 +77,18 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
   }
 
   return (
-    <article className="bg-surface border border-outline rounded-xl p-lg flex flex-col gap-md cool-card-shadow">
+    <article
+      onClick={() => router.push(`/outings/${outing.id}`)}
+      className="bg-surface border border-outline rounded-xl p-lg flex flex-col gap-md cool-card-shadow cursor-pointer transition-colors hover:border-input-border"
+    >
       <header className="flex items-center justify-between gap-sm">
         <div className="min-w-0">
           <div className="flex items-center gap-sm flex-wrap">
-            <h2 className="font-title text-title-md text-on-surface truncate">{outing.title}</h2>
+            <h2 className="font-title text-title-md text-on-surface truncate">
+              <Link href={`/outings/${outing.id}`} className="hover:underline underline-offset-2">
+                {outing.title}
+              </Link>
+            </h2>
             {data.is_settled && (
               <span className="inline-flex items-center px-sm py-0.5 rounded-full bg-positive-container text-positive">
                 <span className="font-label text-label-md font-medium">Settled</span>
@@ -92,7 +99,7 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
             {outing.currency_code} ({preset.symbol}) · {data.member_count} members · Updated {updated}
           </p>
         </div>
-        <div className="relative shrink-0">
+        <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             aria-label={`Options for ${outing.title}`}
@@ -161,16 +168,13 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
           </span>
           <button
             type="button"
-            onClick={copyLink}
+            onClick={(e) => { e.stopPropagation(); copyLink(); }}
             className="inline-flex items-center gap-xs h-7 px-sm rounded-md bg-surface border border-outline text-on-surface hover:bg-surface-subtle transition-colors shrink-0"
           >
             <Copy className="w-3 h-3 text-on-surface-muted" />
             <span className="font-label text-label-md">{copied ? "Copied" : "Copy"}</span>
           </button>
         </div>
-        <Link href={`/outings/${outing.id}`} className="text-accent hover:opacity-80 transition-opacity shrink-0">
-          <span className="font-body text-body-sm font-semibold">Open →</span>
-        </Link>
       </footer>
 
       <OutingFormModal
