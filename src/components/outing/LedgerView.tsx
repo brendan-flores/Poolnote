@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, Landmark, Search } from "lucide-react";
 import { DropdownSelect } from "@/components/ui/Dropdown";
 import { formatMinor } from "@/lib/currency";
 import { formatUpperDate, formatShortDate } from "@/lib/dates";
 import { paymentMethodLabel } from "@/lib/payment-methods";
 import type {
   Contribution,
+  ContributionCoverage,
   CurrencyCode,
   Expense,
   ExpenseSplit,
@@ -17,17 +18,16 @@ import { cn } from "@/lib/utils";
 
 type Entry =
   | { kind: "expense"; date: string; created: string; expense: Expense }
-  | { kind: "contribution"; date: string; created: string; contribution: Contribution };
+  | { kind: "contribution"; date: string; created: string; contribution: Contribution }
+  | { kind: "coverage"; date: string; created: string; coverage: ContributionCoverage };
 
-const DOT_COLORS: Record<string, string> = {
-  pot: "bg-accent",
-  oop: "bg-pot-accent",
-  contribution: "bg-positive",
-};
+const MOBILE_COLS = 4;
+const DESKTOP_COLS = 7;
 
 export function LedgerView({
   members,
   contributions,
+  contributionCoverages = [],
   expenses,
   splits,
   currencyCode,
@@ -36,11 +36,13 @@ export function LedgerView({
   onClearMemberFilter,
   onEditExpense,
   onEditContribution,
+  onEditCoverage,
   onRequestDelete,
 }: {
   outingId: string;
   members: OutingMember[];
   contributions: Contribution[];
+  contributionCoverages?: ContributionCoverage[];
   expenses: Expense[];
   splits: ExpenseSplit[];
   currencyCode: CurrencyCode;
@@ -49,16 +51,17 @@ export function LedgerView({
   onClearMemberFilter: () => void;
   onEditExpense?: (expense: Expense) => void;
   onEditContribution?: (contribution: Contribution) => void;
-  onRequestDelete?: (kind: "expense" | "contribution", id: string) => void;
+  onEditCoverage?: (coverage: ContributionCoverage) => void;
+  onRequestDelete?: (kind: "expense" | "contribution" | "coverage", id: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [memberId, setMemberId] = useState<string>(memberFilter ?? "all");
-  const [typeFilter, setTypeFilter] = useState<"all" | "expenses" | "in">("all");
+  const [typeFilter, setTypeFilter] = useState<"all" | "expenses" | "in" | "covered">("all");
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const memberName = useMemo(() => {
     const m = new Map(members.map((x) => [x.id, x.name]));
-    return (id: string | null) => (id ? m.get(id) ?? "Member" : "Pot");
+    return (id: string | null) => (id ? m.get(id) ?? "Member" : "Fund");
   }, [members]);
 
   const memberIndex = useMemo(() => {
@@ -91,13 +94,22 @@ export function LedgerView({
     for (const e of expenses) {
       list.push({ kind: "expense", date: e.spent_at, created: e.created_at, expense: e });
     }
+    for (const c of contributionCoverages) {
+      list.push({ kind: "coverage", date: c.covered_at, created: c.created_at, coverage: c });
+    }
     return list.sort((a, b) => (a.date === b.date ? b.created.localeCompare(a.created) : b.date.localeCompare(a.date)));
-  }, [contributions, expenses]);
+  }, [contributions, contributionCoverages, expenses]);
 
   const memberMatches = useCallback(
     (entry: Entry, mid: string) => {
       if (mid === "all") return true;
       if (entry.kind === "contribution") return entry.contribution.member_id === mid;
+      if (entry.kind === "coverage") {
+        return (
+          entry.coverage.covered_by_member_id === mid ||
+          entry.coverage.covered_for_member_id === mid
+        );
+      }
       const e = entry.expense;
       if (e.paid_by_member_id === mid) return true;
       return (splitsByExpense.get(e.id) ?? []).some((s) => s.member_id === mid);
@@ -112,11 +124,31 @@ export function LedgerView({
         if (!memberMatches(entry, memberId)) return false;
         if (typeFilter === "expenses" && entry.kind !== "expense") return false;
         if (typeFilter === "in" && entry.kind !== "contribution") return false;
+        if (typeFilter === "covered" && entry.kind !== "coverage") return false;
         if (q) {
           const hay =
             entry.kind === "expense"
-              ? [entry.expense.title, entry.expense.category, entry.expense.note ?? "", memberName(entry.expense.paid_by_member_id)]
-              : [memberName(entry.contribution.member_id), entry.contribution.payment_method, entry.contribution.note ?? ""];
+              ? [
+                  entry.expense.title,
+                  entry.expense.category,
+                  entry.expense.note ?? "",
+                  entry.expense.paid_by_member_id === null ? "fund" : memberName(entry.expense.paid_by_member_id),
+                ]
+              : entry.kind === "coverage"
+                ? [
+                    memberName(entry.coverage.covered_by_member_id),
+                    memberName(entry.coverage.covered_for_member_id),
+                    paymentMethodLabel(entry.coverage.payment_method),
+                    entry.coverage.payment_method,
+                    entry.coverage.note ?? "",
+                  ]
+                : [
+                    memberName(entry.contribution.member_id),
+                    paymentMethodLabel(entry.contribution.payment_method),
+                    entry.contribution.payment_method,
+                    entry.contribution.destination ?? "",
+                    entry.contribution.note ?? "",
+                  ];
           if (!hay.some((h) => h.toLowerCase().includes(q))) return false;
         }
         return true;
@@ -135,65 +167,101 @@ export function LedgerView({
     return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   }, [filtered]);
 
-  const filteredIn = useMemo(
-    () =>
-      filtered.reduce((s, e) => s + (e.kind === "contribution" ? e.contribution.amount_cents : 0), 0),
-    [filtered]
-  );
-  const filteredSpent = useMemo(
-    () =>
-      filtered.reduce((s, e) => s + (e.kind === "expense" ? e.expense.amount_cents : 0), 0),
-    [filtered]
-  );
-
   const counts = useMemo(
     () => ({
       all: entries.length,
       expenses: entries.reduce((n, e) => n + (e.kind === "expense" ? 1 : 0), 0),
       in: entries.reduce((n, e) => n + (e.kind === "contribution" ? 1 : 0), 0),
+      covered: entries.reduce((n, e) => n + (e.kind === "coverage" ? 1 : 0), 0),
     }),
     [entries]
   );
 
   function requestDelete(entry: Entry) {
-    onRequestDelete?.(entry.kind, entry.kind === "expense" ? entry.expense.id : entry.contribution.id);
+    onRequestDelete?.(
+      entry.kind,
+      entry.kind === "expense"
+        ? entry.expense.id
+        : entry.kind === "coverage"
+          ? entry.coverage.id
+          : entry.contribution.id
+    );
   }
 
   function entryTitle(entry: Entry) {
-    return entry.kind === "expense" ? entry.expense.title : memberName(entry.contribution.member_id);
+    if (entry.kind === "expense") return entry.expense.title;
+    if (entry.kind === "coverage") {
+      return `${memberName(entry.coverage.covered_by_member_id)} for ${memberName(entry.coverage.covered_for_member_id)}`;
+    }
+    return memberName(entry.contribution.member_id);
   }
 
   function entryAmount(entry: Entry) {
-    return entry.kind === "expense" ? -entry.expense.amount_cents : entry.contribution.amount_cents;
+    if (entry.kind === "expense") return -entry.expense.amount_cents;
+    if (entry.kind === "coverage") return entry.coverage.amount_cents;
+    return entry.contribution.amount_cents;
   }
 
   function entryAmountClass(entry: Entry) {
-    return entry.kind === "expense"
-      ? "font-semibold text-on-surface"
-      : "font-bold text-positive";
+    return entry.kind === "expense" ? "text-on-surface" : "text-positive";
   }
 
   function sourceLabel(entry: Entry) {
+    if (entry.kind === "coverage") return paymentMethodLabel(entry.coverage.payment_method);
     if (entry.kind === "contribution") return paymentMethodLabel(entry.contribution.payment_method);
     const e = entry.expense;
-    return e.paid_by_member_id === null ? "Pot" : memberName(e.paid_by_member_id);
+    return e.paid_by_member_id === null ? "Fund" : memberName(e.paid_by_member_id);
   }
 
-  function sourceDot(entry: Entry) {
-    if (entry.kind === "contribution") return DOT_COLORS.contribution;
-    return entry.expense.paid_by_member_id === null ? DOT_COLORS.pot : DOT_COLORS.oop;
+  function typeLabel(entry: Entry) {
+    if (entry.kind === "expense") {
+      return entry.expense.paid_by_member_id === null ? "Fund" : "Out-of-Pocket";
+    }
+    if (entry.kind === "coverage") return "Coverage";
+    return "Contribution";
   }
 
   function splitLabel(entry: Entry) {
+    if (entry.kind === "coverage") {
+      const c = entry.coverage;
+      const status = c.repaid_at === null ? "Unpaid" : "Repaid";
+      return `${status} · ${paymentMethodLabel(c.payment_method)}${c.note ? ` · ${c.note}` : ""}`;
+    }
     if (entry.kind !== "expense") return "";
     const e = entry.expense;
     const n = (splitsByExpense.get(e.id) ?? []).length || members.length;
     const label = e.split_type === "equal" ? "Equal" : e.split_type === "selected" ? "Selected" : "Custom";
-    return `${e.category} · ${e.paid_by_member_id === null ? "Pot" : "Out-of-Pocket"} · ${label} (${n})`;
+    return `${e.category} · ${label} (${n})`;
   }
 
   const entryKey = (entry: Entry) =>
-    entry.kind === "expense" ? `e-${entry.expense.id}` : `c-${entry.contribution.id}`;
+    entry.kind === "expense"
+      ? `e-${entry.expense.id}`
+      : entry.kind === "coverage"
+        ? `cv-${entry.coverage.id}`
+        : `c-${entry.contribution.id}`;
+
+  const ctx: RowCtx = {
+    expanded,
+    setExpanded,
+    entryKey,
+    entryTitle,
+    entryAmount,
+    entryAmountClass,
+    sourceLabel,
+    typeLabel,
+    splitLabel,
+    memberName,
+    members,
+    memberIndex,
+    splitsByExpense,
+    currencyCode,
+    readOnly,
+    onDelete: requestDelete,
+    onEditExpense,
+    onEditContribution,
+    onEditCoverage,
+  };
 
   return (
     <div className="flex flex-col gap-md">
@@ -209,8 +277,8 @@ export function LedgerView({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search entries…"
-              className="w-full h-10 pl-9 pr-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+              placeholder="Search entries or banks..."
+              className="w-full h-10 pl-9 pr-md rounded-lg bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
             />
           </label>
           <DropdownSelect
@@ -230,12 +298,13 @@ export function LedgerView({
           />
         </div>
 
-        <div className="flex items-center gap-sm">
+        <div className="flex items-center gap-1.5">
           {(
             [
               { key: "all", label: `All (${counts.all})` },
               { key: "expenses", label: `Expenses (${counts.expenses})` },
               { key: "in", label: `In (${counts.in})` },
+              { key: "covered", label: `Covered (${counts.covered})` },
             ] as const
           ).map((p) => (
             <button
@@ -244,9 +313,9 @@ export function LedgerView({
               aria-pressed={typeFilter === p.key}
               onClick={() => setTypeFilter(p.key)}
               className={cn(
-                "inline-flex items-center h-8 px-md rounded-full font-label text-label-md shrink-0 whitespace-nowrap tabular-nums transition-colors",
+                "inline-flex items-center h-8 px-2.5 rounded-full font-body text-[12px] font-medium shrink-0 whitespace-nowrap tabular-nums transition-colors",
                 typeFilter === p.key
-                  ? "bg-accent-container border border-accent/25 text-accent font-semibold"
+                  ? "bg-accent-container text-accent"
                   : "bg-surface border border-outline text-on-surface-muted hover:text-on-surface"
               )}
             >
@@ -257,28 +326,25 @@ export function LedgerView({
             <button
               type="button"
               onClick={() => { setMemberId("all"); onClearMemberFilter(); }}
-              className="inline-flex items-center h-8 px-md rounded-full bg-surface border border-outline text-on-surface-muted hover:text-on-surface font-label text-label-md shrink-0"
+              className="inline-flex items-center h-8 px-2.5 rounded-full bg-surface border border-outline text-on-surface-muted hover:text-on-surface font-body text-[12px] font-medium shrink-0"
             >
               Clear member filter
             </button>
           )}
         </div>
 
-        <p className="font-label text-label-sm text-on-surface-muted tabular-nums whitespace-nowrap truncate">
-          {filtered.length} {filtered.length === 1 ? "entry" : "entries"} ·{" "}
-          {formatMinor(filteredIn, currencyCode, { compactWhole: true })} in ·{" "}
-          {formatMinor(filteredSpent, currencyCode, { compactWhole: true })} spent
-        </p>
       </section>
 
       {/* Mobile ledger table */}
       <div className="xl:hidden bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
-        <table className="w-full border-collapse table-fixed">
+        <div className="max-h-[492px] overflow-y-auto overflow-x-hidden ledger-scroll">
+          <table className="w-full border-collapse table-fixed">
             <thead>
-              <tr className="bg-table-header border-b border-outline h-9">
-                <th scope="col" className="pl-md pr-xs text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[41%]">ENTRY</th>
-                <th scope="col" className="px-xs text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[22%]">SOURCE</th>
-                <th scope="col" className="pl-xs pr-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[37%]">AMOUNT</th>
+              <tr className="h-9 bg-table-header">
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th pl-3 pr-1.5 text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[26%]">ENTRY</th>
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th px-1.5 text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[21%]">SOURCE</th>
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th px-1.5 text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[25%]">TYPE</th>
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th pl-1.5 pr-3 text-right font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[28%]">AMOUNT</th>
               </tr>
             </thead>
             <tbody>
@@ -287,29 +353,14 @@ export function LedgerView({
                   key={date}
                   date={date}
                   entries={list}
-                  expanded={expanded}
-                  setExpanded={setExpanded}
-                  entryKey={entryKey}
-                  entryTitle={entryTitle}
-                  entryAmount={entryAmount}
-                  entryAmountClass={entryAmountClass}
-                  sourceLabel={sourceLabel}
-                  sourceDot={sourceDot}
-                  splitLabel={splitLabel}
-                  memberName={memberName}
-                  members={members}
-                  memberIndex={memberIndex}
-                  splitsByExpense={splitsByExpense}
-                  currencyCode={currencyCode}
-                  readOnly={readOnly}
-                  onDelete={requestDelete}
-                  onEditExpense={onEditExpense}
-                  onEditContribution={onEditContribution}
+                  colSpan={MOBILE_COLS}
+                  cellPad="px-3"
+                  {...ctx}
                 />
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="px-md py-lg text-center">
+                  <td colSpan={MOBILE_COLS} className="px-3 py-lg text-center">
                     <p className="font-body text-body-md text-on-surface-muted">No matching entries</p>
                     <button
                       type="button"
@@ -323,51 +374,39 @@ export function LedgerView({
               )}
             </tbody>
           </table>
-        <LedgerLegend />
+        </div>
       </div>
 
       {/* Desktop ledger table */}
       <div className="hidden xl:block bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
-        <table className="w-full border-collapse table-fixed">
+        <div className="max-h-[560px] overflow-y-auto overflow-x-hidden ledger-scroll">
+          <table className="w-full border-collapse table-fixed">
             <thead>
-              <tr className="bg-table-header border-b border-outline h-9">
-                <th scope="col" className="pl-lg pr-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[12%]">DATE</th>
-                <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[24%]">ENTRY</th>
-                <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[16%]">SOURCE / METHOD</th>
-                <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[21%]">SPLIT</th>
-                <th scope="col" className="px-sm text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[12%]">AMOUNT</th>
-                <th scope="col" className="pl-sm pr-lg text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[15%]">ACTIONS</th>
+              <tr className="h-9 bg-table-header">
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th pl-lg pr-sm text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[10%]">DATE</th>
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th px-sm text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[20%]">ENTRY</th>
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th px-sm text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[14%]">SOURCE</th>
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th px-sm text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[12%]">TYPE</th>
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th px-sm text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[20%]">SPLIT</th>
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th px-sm text-right font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[12%]">AMOUNT</th>
+                <th scope="col" className="sticky top-0 z-10 bg-table-header ledger-sticky-th pl-sm pr-lg text-right font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[12%]">ACTIONS</th>
               </tr>
             </thead>
             <tbody>
               {groups.map(([date, list]) => (
-                <DesktopGroupRows
+                <DateGroupRows
                   key={date}
                   date={date}
                   entries={list}
-                  expanded={expanded}
-                  setExpanded={setExpanded}
-                  entryKey={entryKey}
-                  entryTitle={entryTitle}
-                  entryAmount={entryAmount}
-                  entryAmountClass={entryAmountClass}
-                  sourceLabel={sourceLabel}
-                  sourceDot={sourceDot}
-                  splitLabel={splitLabel}
-                  memberName={memberName}
-                  members={members}
-                  memberIndex={memberIndex}
-                  splitsByExpense={splitsByExpense}
-                  currencyCode={currencyCode}
-                  readOnly={readOnly}
-                  onDelete={requestDelete}
-                  onEditExpense={onEditExpense}
-                  onEditContribution={onEditContribution}
+                  colSpan={DESKTOP_COLS}
+                  cellPad="px-lg"
+                  desktop
+                  {...ctx}
                 />
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-lg py-lg text-center">
+                  <td colSpan={DESKTOP_COLS} className="px-lg py-lg text-center">
                     <p className="font-body text-body-md text-on-surface-muted">No matching entries</p>
                     <button
                       type="button"
@@ -381,24 +420,8 @@ export function LedgerView({
               )}
             </tbody>
           </table>
-        <LedgerLegend />
+        </div>
       </div>
-    </div>
-  );
-}
-
-function LedgerLegend() {
-  return (
-    <div className="bg-table-header border-t border-table-divider px-md py-sm flex items-center gap-lg whitespace-nowrap">
-      <span className="inline-flex items-center gap-xs font-label text-label-sm text-on-surface-muted">
-        <span className="w-2 h-2 rounded-full bg-accent shrink-0" /> Pot
-      </span>
-      <span className="inline-flex items-center gap-xs font-label text-label-sm text-on-surface-muted">
-        <span className="w-2 h-2 rounded-full bg-pot-accent shrink-0" /> Out-of-Pocket
-      </span>
-      <span className="inline-flex items-center gap-xs font-label text-label-sm text-on-surface-muted">
-        <span className="w-2 h-2 rounded-full bg-positive shrink-0" /> Contribution
-      </span>
     </div>
   );
 }
@@ -411,7 +434,7 @@ type RowCtx = {
   entryAmount: (e: Entry) => number;
   entryAmountClass: (e: Entry) => string;
   sourceLabel: (e: Entry) => string;
-  sourceDot: (e: Entry) => string;
+  typeLabel: (e: Entry) => string;
   splitLabel: (e: Entry) => string;
   memberName: (id: string | null) => string;
   members: OutingMember[];
@@ -422,55 +445,167 @@ type RowCtx = {
   onDelete: (e: Entry) => void;
   onEditExpense?: (e: Expense) => void;
   onEditContribution?: (c: Contribution) => void;
+  onEditCoverage?: (c: ContributionCoverage) => void;
 };
 
-function DateGroupRows({ date, entries, ...ctx }: { date: string; entries: Entry[] } & RowCtx) {
+function DateGroupRows({
+  date,
+  entries,
+  colSpan,
+  cellPad,
+  desktop = false,
+  ...ctx
+}: { date: string; entries: Entry[]; colSpan: number; cellPad: string; desktop?: boolean } & RowCtx) {
   return (
     <>
       <tr className="bg-canvas border-b border-table-divider h-7">
-        <th colSpan={3} scope="colgroup" className="px-md text-left font-mono text-mono-sm text-on-surface-muted uppercase whitespace-nowrap">
+        <th
+          colSpan={colSpan}
+          scope="colgroup"
+          className={cn(cellPad, "text-left font-mono text-mono-sm text-on-surface-muted uppercase whitespace-nowrap")}
+        >
           {formatUpperDate(date)}
         </th>
       </tr>
-      {entries.map((entry, i) => (
-        <MobileEntryRows key={ctx.entryKey(entry)} entry={entry} alt={i % 2 === 1} last={i === entries.length - 1} {...ctx} />
-      ))}
+      {entries.map((entry, i) =>
+        desktop ? (
+          <DesktopEntryRows key={ctx.entryKey(entry)} entry={entry} alt={i % 2 === 1} {...ctx} />
+        ) : (
+          <MobileEntryRows key={ctx.entryKey(entry)} entry={entry} alt={i % 2 === 1} {...ctx} />
+        )
+      )}
     </>
   );
 }
 
-function DesktopGroupRows({ date, entries, ...ctx }: { date: string; entries: Entry[] } & RowCtx) {
-  return (
-    <>
-      <tr className="bg-canvas border-b border-table-divider h-7">
-        <th colSpan={6} scope="colgroup" className="px-lg text-left font-mono text-mono-sm text-on-surface-muted uppercase whitespace-nowrap">
-          {formatUpperDate(date)}
-        </th>
-      </tr>
-      {entries.map((entry, i) => (
-        <DesktopEntryRows key={ctx.entryKey(entry)} entry={entry} alt={i % 2 === 1} {...ctx} />
-      ))}
-    </>
-  );
-}
-
-function ExpandButton({ expanded, onClick, label, controls }: { expanded: boolean; onClick: () => void; label: string; controls?: string }) {
+function ExpandButton({
+  expanded,
+  onClick,
+  title,
+  controls,
+}: {
+  expanded: boolean;
+  onClick: () => void;
+  title: string;
+  controls?: string;
+}) {
   return (
     <button
       type="button"
       aria-expanded={expanded}
       aria-controls={controls}
-      aria-label={label}
+      aria-label={`${expanded ? "Collapse" : "Expand"} ${title} details`}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
-      className="inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface shrink-0"
+      className="inline-flex items-center justify-center w-4 h-4 rounded-sm text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface shrink-0"
     >
-      {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+      {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
     </button>
+  );
+}
+
+function EntryAmount({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
+  const amount = ctx.entryAmount(entry);
+  return (
+    <span className={cn("font-body text-[13px] font-medium tabular-nums", ctx.entryAmountClass(entry))}>
+      {amount < 0 ? "−" : amount > 0 ? "+" : ""}
+      {formatMinor(Math.abs(amount), ctx.currencyCode)}
+    </span>
+  );
+}
+
+function SourceCell({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
+  if (entry.kind === "contribution") {
+    const destination = entry.contribution.destination?.trim();
+    return (
+      <div className="flex min-w-0 flex-col leading-snug">
+        <span className="font-body text-[11px] font-medium text-on-surface whitespace-normal break-words [overflow-wrap:anywhere]">
+          {paymentMethodLabel(entry.contribution.payment_method)}
+        </span>
+        {destination ? (
+          <span className="font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere]">
+            → {destination}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+  return (
+    <span className="font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+      {ctx.sourceLabel(entry)}
+    </span>
+  );
+}
+
+function ContributionDetailCard({ contribution }: { contribution: Contribution }) {
+  const destination = contribution.destination?.trim();
+  const note = contribution.note?.trim();
+  const rows = [
+    {
+      key: "method",
+      label: "Payment method",
+      hint: "How it was sent",
+      value: paymentMethodLabel(contribution.payment_method),
+      muted: false,
+      icon: false,
+    },
+    {
+      key: "destination",
+      label: "Destination",
+      hint: "Held in",
+      value: destination || "Unspecified",
+      muted: !destination,
+      icon: true,
+    },
+    {
+      key: "date",
+      label: "Date",
+      hint: undefined,
+      value: formatShortDate(contribution.contributed_at),
+      muted: false,
+      icon: false,
+    },
+    {
+      key: "note",
+      label: "Note",
+      hint: undefined,
+      value: note || "No note",
+      muted: !note,
+      icon: false,
+    },
+  ];
+
+  return (
+    <div className="rounded-lg bg-surface border border-table-divider overflow-hidden divide-y divide-table-divider">
+      {rows.map((row) => (
+        <div key={row.key} className="min-h-9 py-2 px-3 flex items-start justify-between gap-2">
+          <span className="font-body text-[12px] text-on-surface-muted whitespace-normal break-words">
+            {row.label}
+            {row.hint ? <span className="text-[11px]"> ({row.hint})</span> : null}
+          </span>
+          <span
+            className={cn(
+              "font-body text-[13px] font-semibold text-on-surface text-right whitespace-normal break-words [overflow-wrap:anywhere]",
+              row.muted && "font-normal text-on-surface-muted"
+            )}
+          >
+            {row.icon ? (
+              <span className="inline-flex items-center justify-end gap-1">
+                <Landmark className="h-3.5 w-3.5 text-on-surface-muted shrink-0" aria-hidden="true" />
+                <span>{row.value}</span>
+              </span>
+            ) : (
+              row.value
+            )}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 
 function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
   const isExpense = entry.kind === "expense";
+  const isCoverage = entry.kind === "coverage";
   const expenseSplits = isExpense ? (ctx.splitsByExpense.get(entry.expense.id) ?? []) : [];
   const splitRows = isExpense
     ? expenseSplits
@@ -478,34 +613,40 @@ function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
         .sort((a, b) => (ctx.memberIndex.get(a.id) ?? 0) - (ctx.memberIndex.get(b.id) ?? 0))
     : [];
   const splitSum = splitRows.reduce((s, r) => s + r.share, 0);
+  const contributionFlow =
+    entry.kind === "contribution"
+      ? entry.contribution.destination?.trim()
+        ? `Via ${paymentMethodLabel(entry.contribution.payment_method)} → Held in ${entry.contribution.destination.trim()}`
+        : `Via ${paymentMethodLabel(entry.contribution.payment_method)}`
+      : "";
   const drawerId = `ledger-drawer-mobile-${ctx.entryKey(entry)}`;
 
   return (
-    <tr id={drawerId} className="bg-table-row-alt border-b border-outline">
-      <td colSpan={isExpense && splitRows.length > 0 ? 3 : 3} className="px-md py-md">
-        <div className="flex flex-col gap-sm">
+    <tr id={drawerId} className="bg-table-row-alt border-b border-table-divider">
+      <td colSpan={MOBILE_COLS} className="p-3">
+        <div className="flex flex-col gap-2.5">
           {isExpense ? (
             <>
-              <p className="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
-                {entry.expense.category} · {entry.expense.paid_by_member_id === null ? "Pot" : "Out-of-Pocket"} ·{" "}
+              <p className="font-body text-[12px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+                {entry.expense.category} · {entry.expense.paid_by_member_id === null ? "Fund" : "Out-of-Pocket"} ·{" "}
                 {entry.expense.split_type === "equal" ? "Equal" : entry.expense.split_type === "selected" ? "Selected" : "Custom"} (
                 {splitRows.length || ctx.members.length})
                 {entry.expense.note ? ` · ${entry.expense.note}` : ""}
               </p>
               {splitRows.length > 0 && (
-                <div className="rounded-md bg-surface border border-table-divider overflow-hidden">
-                  <table className="w-full border-collapse table-fixed">
+                <div className="rounded-lg bg-surface border border-table-divider overflow-hidden">
+                  <table className="w-full border-collapse">
                     <thead>
                       <tr className="bg-table-header border-b border-table-divider h-8">
-                        <th scope="col" className="px-md text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[65%]">MEMBER</th>
-                        <th scope="col" className="px-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[35%]">SHARE</th>
+                        <th scope="col" className="px-3 text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap">MEMBER</th>
+                        <th scope="col" className="px-3 text-right font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap">SHARE</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-table-divider">
                       {splitRows.map((r, i) => (
                         <tr key={r.id} className={cn("h-9", i % 2 === 1 && "bg-table-row-alt")}>
-                          <td className="px-md font-body text-body-sm text-on-surface truncate">{r.name}</td>
-                          <td className="px-md text-right font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
+                          <td className="px-3 font-body text-[13px] text-on-surface whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">{r.name}</td>
+                          <td className="px-3 text-right font-body text-[13px] text-on-surface tabular-nums whitespace-nowrap">
                             {formatMinor(r.share, ctx.currencyCode)}
                           </td>
                         </tr>
@@ -515,37 +656,50 @@ function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
                 </div>
               )}
             </>
-          ) : (
-            <p className="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
-              {paymentMethodLabel(entry.contribution.payment_method)} · {formatShortDate(entry.contribution.contributed_at)}
-              {entry.contribution.note ? ` · ${entry.contribution.note}` : ""}
+          ) : isCoverage ? (
+            <p className="font-body text-[12px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+              Covered by {ctx.memberName(entry.coverage.covered_by_member_id)} for{" "}
+              {ctx.memberName(entry.coverage.covered_for_member_id)} ·{" "}
+              {paymentMethodLabel(entry.coverage.payment_method)} ·{" "}
+              {formatShortDate(entry.coverage.covered_at)}
+              {entry.coverage.note ? ` · ${entry.coverage.note}` : ""} ·{" "}
+              {entry.coverage.repaid_at === null ? "Unpaid" : "Repaid"}
             </p>
+          ) : (
+            <ContributionDetailCard contribution={entry.contribution} />
           )}
 
-          <div className="border-t border-dashed border-divider pt-sm flex items-center justify-between gap-sm whitespace-nowrap">
+          <div className="border-t border-dashed border-divider pt-2.5 flex items-center justify-between gap-2 whitespace-normal">
             {isExpense ? (
-              <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+              <span className="font-body text-[12px] text-on-surface-muted tabular-nums">
                 Split sum: {formatMinor(splitSum, ctx.currencyCode)}
               </span>
+            ) : isCoverage ? (
+              <span className="font-body text-[12px] text-on-surface-muted">
+                {entry.coverage.repaid_at === null ? "Coverage · Unpaid" : "Coverage · Repaid"}
+              </span>
             ) : (
-              <span className="font-label text-label-sm text-on-surface-muted">Contribution</span>
+              <span className="font-body text-[12px] text-on-surface-muted min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">
+                {contributionFlow}
+              </span>
             )}
             {!ctx.readOnly && (
-              <div className="flex items-center gap-lg shrink-0">
+              <div className="flex items-center gap-4 shrink-0">
                 <button
                   type="button"
                   onClick={() => {
                     if (isExpense) ctx.onEditExpense?.(entry.expense);
+                    else if (isCoverage) ctx.onEditCoverage?.(entry.coverage);
                     else ctx.onEditContribution?.(entry.contribution);
                   }}
-                  className="font-label text-label-md font-semibold text-accent hover:opacity-80"
+                  className="font-body text-[12px] font-semibold text-accent hover:opacity-80"
                 >
                   Edit
                 </button>
                 <button
                   type="button"
                   onClick={() => ctx.onDelete(entry)}
-                  className="font-label text-label-md font-semibold text-destructive hover:opacity-80"
+                  className="font-body text-[12px] font-semibold text-destructive hover:opacity-80"
                 >
                   Delete
                 </button>
@@ -558,40 +712,35 @@ function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
   );
 }
 
-function MobileEntryRows({ entry, alt, last, ...ctx }: { entry: Entry; alt: boolean; last: boolean } & RowCtx) {
+function MobileEntryRows({ entry, alt, ...ctx }: { entry: Entry; alt: boolean } & RowCtx) {
   const key = ctx.entryKey(entry);
   const drawerId = `ledger-drawer-mobile-${key}`;
   const isOpen = ctx.expanded === key;
-  const amount = ctx.entryAmount(entry);
-  const amtClass = ctx.entryAmountClass(entry);
-  const src = ctx.sourceLabel(entry);
+  const title = ctx.entryTitle(entry);
 
   return (
     <>
       <tr
         className={cn(
-          "h-11 transition-colors cursor-pointer",
+          "min-h-11 transition-colors cursor-pointer",
           isOpen ? "bg-surface" : alt ? "bg-table-row-alt" : "bg-surface",
-          !last && "border-b border-table-divider"
+          "border-b border-table-divider"
         )}
         onClick={() => ctx.setExpanded(isOpen ? null : key)}
       >
-        <td className="pl-md pr-xs font-body text-body-sm font-medium text-on-surface whitespace-nowrap truncate">
-          {ctx.entryTitle(entry)}
+        <td className="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+          {title}
         </td>
-        <td className="px-xs whitespace-nowrap">
-          <span className="flex min-w-0 items-center gap-xs font-label text-label-md text-on-surface">
-            <span className={cn("w-2 h-2 rounded-full shrink-0", ctx.sourceDot(entry))} aria-hidden="true" />
-            <span className="min-w-0 truncate">{src}</span>
-          </span>
+        <td className="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+          <SourceCell entry={entry} ctx={ctx} />
         </td>
-        <td className="pl-xs pr-md text-right whitespace-nowrap">
-          <div className="inline-flex items-center justify-end gap-xs">
-            <span className={cn("font-body text-body-sm tabular-nums", amtClass)}>
-              {amount < 0 ? "−" : amount > 0 ? "+" : ""}
-              {formatMinor(Math.abs(amount), ctx.currencyCode)}
-            </span>
-            <ExpandButton expanded={isOpen} onClick={() => ctx.setExpanded(isOpen ? null : key)} label={`Toggle ${ctx.entryTitle(entry)} details`} controls={drawerId} />
+        <td className="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+          {ctx.typeLabel(entry)}
+        </td>
+        <td className="pl-1.5 pr-3 py-2.5 align-middle text-right whitespace-nowrap">
+          <div className="inline-flex items-center justify-end gap-0.5">
+            <EntryAmount entry={entry} ctx={ctx} />
+            <ExpandButton expanded={isOpen} onClick={() => ctx.setExpanded(isOpen ? null : key)} title={title} controls={drawerId} />
           </div>
         </td>
       </tr>
@@ -604,39 +753,33 @@ function DesktopEntryRows({ entry, alt, ...ctx }: { entry: Entry; alt: boolean }
   const key = ctx.entryKey(entry);
   const drawerId = `ledger-drawer-desktop-${key}`;
   const isOpen = ctx.expanded === key;
-  const amount = ctx.entryAmount(entry);
-  const amtClass = ctx.entryAmountClass(entry);
-  const src = ctx.sourceLabel(entry);
-  const dateLabel = entry.date;
+  const title = ctx.entryTitle(entry);
 
   return (
     <>
       <tr
-        className={cn("h-11 transition-colors cursor-pointer", isOpen ? "bg-surface" : alt ? "bg-table-row-alt" : "bg-surface", "border-b border-table-divider")}
+        className={cn("min-h-11 transition-colors cursor-pointer", isOpen ? "bg-surface" : alt ? "bg-table-row-alt" : "bg-surface", "border-b border-table-divider")}
         onClick={() => ctx.setExpanded(isOpen ? null : key)}
       >
-        <td className="pl-lg pr-sm font-mono text-mono-sm text-on-surface-muted whitespace-nowrap">
-          {formatShortDate(dateLabel)}
+        <td className="pl-lg pr-sm py-2.5 align-middle font-mono text-mono-sm text-on-surface-muted whitespace-nowrap">
+          {formatShortDate(entry.date)}
         </td>
-        <td className="px-sm font-body text-body-sm font-medium text-on-surface whitespace-nowrap truncate">
-          {ctx.entryTitle(entry)}
+        <td className="px-sm py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+          {title}
         </td>
-        <td className="px-sm whitespace-nowrap">
-          <span className="flex min-w-0 items-center gap-xs font-label text-label-md text-on-surface">
-            <span className={cn("w-2 h-2 rounded-full shrink-0", ctx.sourceDot(entry))} aria-hidden="true" />
-            <span className="min-w-0 truncate">{src}</span>
-          </span>
+        <td className="px-sm py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+          <SourceCell entry={entry} ctx={ctx} />
         </td>
-        <td className="px-sm font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
+        <td className="px-sm py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+          {ctx.typeLabel(entry)}
+        </td>
+        <td className="px-sm py-2.5 align-middle font-body text-[12px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
           {ctx.splitLabel(entry) || "—"}
         </td>
-        <td className="px-sm text-right whitespace-nowrap">
-          <span className={cn("font-body text-body-sm tabular-nums", amtClass)}>
-            {amount < 0 ? "−" : amount > 0 ? "+" : ""}
-            {formatMinor(Math.abs(amount), ctx.currencyCode)}
-          </span>
+        <td className="px-sm py-2.5 align-middle text-right whitespace-nowrap">
+          <EntryAmount entry={entry} ctx={ctx} />
         </td>
-        <td className="pl-sm pr-lg text-right whitespace-nowrap">
+        <td className="pl-sm pr-lg py-2.5 align-middle text-right whitespace-nowrap">
           <div className="inline-flex items-center justify-end gap-sm">
             {!ctx.readOnly && (
               <>
@@ -645,22 +788,23 @@ function DesktopEntryRows({ entry, alt, ...ctx }: { entry: Entry; alt: boolean }
                   onClick={(e) => {
                     e.stopPropagation();
                     if (entry.kind === "expense") ctx.onEditExpense?.(entry.expense);
+                    else if (entry.kind === "coverage") ctx.onEditCoverage?.(entry.coverage);
                     else ctx.onEditContribution?.(entry.contribution);
                   }}
-                  className="font-label text-label-md font-semibold text-accent hover:opacity-80"
+                  className="font-body text-[12px] font-semibold text-accent hover:opacity-80"
                 >
                   Edit
                 </button>
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); ctx.onDelete(entry); }}
-                  className="font-label text-label-md font-semibold text-destructive hover:opacity-80"
+                  className="font-body text-[12px] font-semibold text-destructive hover:opacity-80"
                 >
                   Delete
                 </button>
               </>
             )}
-            <ExpandButton expanded={isOpen} onClick={() => ctx.setExpanded(isOpen ? null : key)} label={`Toggle ${ctx.entryTitle(entry)} details`} controls={drawerId} />
+            <ExpandButton expanded={isOpen} onClick={() => ctx.setExpanded(isOpen ? null : key)} title={title} controls={drawerId} />
           </div>
         </td>
       </tr>
@@ -670,8 +814,8 @@ function DesktopEntryRows({ entry, alt, ...ctx }: { entry: Entry; alt: boolean }
 }
 
 function DetailDrawerDesktop({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
-  // Reuse the same drawer but colspan 6
   const isExpense = entry.kind === "expense";
+  const isCoverage = entry.kind === "coverage";
   const expenseSplits = isExpense ? (ctx.splitsByExpense.get(entry.expense.id) ?? []) : [];
   const splitRows = isExpense
     ? expenseSplits
@@ -679,34 +823,40 @@ function DetailDrawerDesktop({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
         .sort((a, b) => (ctx.memberIndex.get(a.id) ?? 0) - (ctx.memberIndex.get(b.id) ?? 0))
     : [];
   const splitSum = splitRows.reduce((s, r) => s + r.share, 0);
+  const contributionFlow =
+    entry.kind === "contribution"
+      ? entry.contribution.destination?.trim()
+        ? `Via ${paymentMethodLabel(entry.contribution.payment_method)} → Held in ${entry.contribution.destination.trim()}`
+        : `Via ${paymentMethodLabel(entry.contribution.payment_method)}`
+      : "";
   const drawerId = `ledger-drawer-desktop-${ctx.entryKey(entry)}`;
 
   return (
     <tr id={drawerId} className="bg-table-row-alt border-b border-outline">
-      <td colSpan={6} className="px-lg py-md">
-        <div className="flex flex-col gap-sm max-w-2xl">
+      <td colSpan={DESKTOP_COLS} className="px-lg py-md">
+        <div className="flex flex-col gap-2.5 max-w-2xl">
           {isExpense ? (
             <>
-              <p className="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
-                {entry.expense.category} · {entry.expense.paid_by_member_id === null ? "Pot" : "Out-of-Pocket"} ·{" "}
+              <p className="font-body text-[12px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+                {entry.expense.category} · {entry.expense.paid_by_member_id === null ? "Fund" : "Out-of-Pocket"} ·{" "}
                 {entry.expense.split_type === "equal" ? "Equal" : entry.expense.split_type === "selected" ? "Selected" : "Custom"} (
                 {splitRows.length || ctx.members.length})
                 {entry.expense.note ? ` · ${entry.expense.note}` : ""}
               </p>
               {splitRows.length > 0 && (
-                <div className="rounded-md bg-surface border border-table-divider overflow-hidden">
-                  <table className="w-full border-collapse table-fixed">
+                <div className="rounded-lg bg-surface border border-table-divider overflow-hidden">
+                  <table className="w-full border-collapse">
                     <thead>
                       <tr className="bg-table-header border-b border-table-divider h-8">
-                        <th scope="col" className="px-md text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[65%]">MEMBER</th>
-                        <th scope="col" className="px-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[35%]">SHARE</th>
+                        <th scope="col" className="px-3 text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap">MEMBER</th>
+                        <th scope="col" className="px-3 text-right font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap">SHARE</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-table-divider">
                       {splitRows.map((r, i) => (
                         <tr key={r.id} className={cn("h-9", i % 2 === 1 && "bg-table-row-alt")}>
-                          <td className="px-md font-body text-body-sm text-on-surface truncate">{r.name}</td>
-                          <td className="px-md text-right font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
+                          <td className="px-3 font-body text-[13px] text-on-surface whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">{r.name}</td>
+                          <td className="px-3 text-right font-body text-[13px] text-on-surface tabular-nums whitespace-nowrap">
                             {formatMinor(r.share, ctx.currencyCode)}
                           </td>
                         </tr>
@@ -716,19 +866,31 @@ function DetailDrawerDesktop({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
                 </div>
               )}
             </>
-          ) : (
-            <p className="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
-              {paymentMethodLabel(entry.contribution.payment_method)} · {formatShortDate(entry.contribution.contributed_at)}
-              {entry.contribution.note ? ` · ${entry.contribution.note}` : ""}
+          ) : isCoverage ? (
+            <p className="font-body text-[12px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere] leading-snug">
+              Covered by {ctx.memberName(entry.coverage.covered_by_member_id)} for{" "}
+              {ctx.memberName(entry.coverage.covered_for_member_id)} ·{" "}
+              {paymentMethodLabel(entry.coverage.payment_method)} ·{" "}
+              {formatShortDate(entry.coverage.covered_at)}
+              {entry.coverage.note ? ` · ${entry.coverage.note}` : ""} ·{" "}
+              {entry.coverage.repaid_at === null ? "Unpaid" : "Repaid"}
             </p>
+          ) : (
+            <ContributionDetailCard contribution={entry.contribution} />
           )}
-          <div className="border-t border-dashed border-divider pt-sm flex items-center justify-between gap-sm whitespace-nowrap">
+          <div className="border-t border-dashed border-divider pt-2.5 flex items-center justify-between gap-2 whitespace-normal">
             {isExpense ? (
-              <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
+              <span className="font-body text-[12px] text-on-surface-muted tabular-nums">
                 Split sum: {formatMinor(splitSum, ctx.currencyCode)}
               </span>
+            ) : isCoverage ? (
+              <span className="font-body text-[12px] text-on-surface-muted">
+                {entry.coverage.repaid_at === null ? "Coverage · Unpaid" : "Coverage · Repaid"}
+              </span>
             ) : (
-              <span className="font-label text-label-sm text-on-surface-muted">Contribution</span>
+              <span className="font-body text-[12px] text-on-surface-muted min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">
+                {contributionFlow}
+              </span>
             )}
           </div>
         </div>

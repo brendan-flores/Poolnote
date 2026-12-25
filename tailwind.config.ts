@@ -85,6 +85,18 @@ const config: Config = {
         "label-sm": ["12px", { lineHeight: "16px", letterSpacing: "0.01em", fontWeight: "400" }],
         "mono-sm": ["12px", { lineHeight: "16px", letterSpacing: "0px", fontWeight: "500" }],
       },
+      transitionDuration: {
+        "state-change": "120ms",
+        "surface-enter": "180ms",
+      },
+      transitionDelay: {
+        "state-change": "0ms",
+        "surface-enter": "0ms",
+      },
+      transitionTimingFunction: {
+        "state-change": "ease-out",
+        "surface-enter": "cubic-bezier(0.2, 0, 0, 1)",
+      },
     },
   },
   plugins: [animate],

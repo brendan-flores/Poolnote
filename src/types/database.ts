@@ -1,6 +1,8 @@
 export type CurrencyCode = "PHP" | "USD" | "EUR" | "JPY" | "SGD" | "KRW" | "AUD";
 
-export type PaymentMethod = "GCash" | "Maya" | "Cash" | "Bank Transfer" | "Other";
+export type PaymentMethod = string;
+
+export type CoveragePaymentMethod = "GCash" | "Maya" | "Cash" | "Bank Transfer" | "Other";
 
 export type ExpenseCategory =
   | "Food & Drinks"
@@ -41,9 +43,31 @@ export interface Contribution {
   member_id: string;
   amount_cents: number;
   payment_method: PaymentMethod;
+  destination?: string | null;
   note: string | null;
   contributed_at: string; // YYYY-MM-DD
   created_at: string;
+}
+
+export interface ContributionCoverage {
+  id: string;
+  outing_id: string;
+  covered_by_member_id: string;  // payer / creditor
+  covered_for_member_id: string; // recipient / debtor
+  amount_cents: number;
+  payment_method: CoveragePaymentMethod;
+  note: string | null;
+  covered_at: string; // YYYY-MM-DD
+  repaid_at: string | null; // null = unpaid
+  created_at: string;
+}
+
+export interface CoverageBalance {
+  from_member_id: string;   // debtor / covered-for
+  from_member_name: string;
+  to_member_id: string;     // creditor / covered-by
+  to_member_name: string;
+  amount_cents: number;
 }
 
 export interface Expense {
@@ -71,6 +95,7 @@ export interface PublicOutingSnapshot {
   outing: Omit<Outing, "owner_id">;
   members: OutingMember[];
   contributions: Contribution[];
+  contribution_coverages?: ContributionCoverage[];
   expenses: Expense[];
   expense_splits: ExpenseSplit[];
 }
@@ -107,6 +132,9 @@ export interface OutingLedger {
   pot_cash_remaining_cents: number;
   member_standings: MemberStanding[];
   settlements: Settlement[];
+  coverage_balances: CoverageBalance[];
+  unpaid_coverage_total_cents: number;
+  unpaid_coverage_count: number;
   is_settled: boolean;
 }
 

@@ -6,6 +6,7 @@ import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
 import { OutingWorkspace } from "@/components/outing/OutingWorkspace";
 import type {
   Contribution,
+  ContributionCoverage,
   Expense,
   ExpenseSplit,
   Outing,
@@ -58,25 +59,28 @@ export default async function OutingPage({
   }
   if (!outing) notFound();
 
-  const [membersRes, contributionsRes, expensesRes, splitsRes] = await Promise.all([
+  const [membersRes, contributionsRes, coveragesRes, expensesRes, splitsRes] = await Promise.all([
     supabase.from("outing_members").select("id,outing_id,name,sort_order,created_at").eq("outing_id", id).order("sort_order"),
-    supabase.from("contributions").select("id,outing_id,member_id,amount_cents,payment_method,note,contributed_at,created_at").eq("outing_id", id),
+    supabase.from("contributions").select("id,outing_id,member_id,amount_cents,payment_method,destination,note,contributed_at,created_at").eq("outing_id", id),
+    supabase.from("contribution_coverages").select("id,outing_id,covered_by_member_id,covered_for_member_id,amount_cents,payment_method,note,covered_at,repaid_at,created_at").eq("outing_id", id).order("covered_at", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("expenses").select("id,outing_id,title,category,amount_cents,paid_by_member_id,split_type,note,spent_at,created_at").eq("outing_id", id),
     supabase.from("expense_splits").select("id,outing_id,expense_id,member_id,share_cents").eq("outing_id", id),
   ]);
 
   const members = (membersRes.data ?? []) as OutingMember[];
   const contributions = (contributionsRes.data ?? []) as Contribution[];
+  const contributionCoverages = (coveragesRes.data ?? []) as ContributionCoverage[];
   const expenses = (expensesRes.data ?? []) as Expense[];
   const splits = (splitsRes.data ?? []) as ExpenseSplit[];
 
-  const ledger = computeOutingLedger({ members, contributions, expenses, expenseSplits: splits });
+  const ledger = computeOutingLedger({ members, contributions, contributionCoverages, expenses, expenseSplits: splits });
 
   return (
     <OutingWorkspace
       outing={outing as Outing}
       members={members}
       contributions={contributions}
+      contributionCoverages={contributionCoverages}
       expenses={expenses}
       splits={splits}
       ledger={ledger}

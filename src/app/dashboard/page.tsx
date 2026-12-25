@@ -5,6 +5,7 @@ import { computeOutingLedger } from "@/lib/ledger";
 import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
 import type {
   Contribution,
+  ContributionCoverage,
   Expense,
   ExpenseSplit,
   Outing,
@@ -66,18 +67,21 @@ export default async function DashboardPage() {
 
   let members: OutingMember[] = [];
   let contributions: Contribution[] = [];
+  let contributionCoverages: ContributionCoverage[] = [];
   let expenses: Expense[] = [];
   let splits: ExpenseSplit[] = [];
 
   if (ids.length > 0) {
-    const [m, c, e, s] = await Promise.all([
+    const [m, c, cc, e, s] = await Promise.all([
       supabase.from("outing_members").select("id,outing_id,name,sort_order,created_at").in("outing_id", ids),
       supabase.from("contributions").select("id,outing_id,member_id,amount_cents,payment_method,note,contributed_at,created_at").in("outing_id", ids),
+      supabase.from("contribution_coverages").select("id,outing_id,covered_by_member_id,covered_for_member_id,amount_cents,payment_method,note,covered_at,repaid_at,created_at").in("outing_id", ids),
       supabase.from("expenses").select("id,outing_id,title,category,amount_cents,paid_by_member_id,split_type,note,spent_at,created_at").in("outing_id", ids),
       supabase.from("expense_splits").select("id,outing_id,expense_id,member_id,share_cents").in("outing_id", ids),
     ]);
     members = (m.data ?? []) as OutingMember[];
     contributions = (c.data ?? []) as Contribution[];
+    contributionCoverages = (cc.data ?? []) as ContributionCoverage[];
     expenses = (e.data ?? []) as Expense[];
     splits = (s.data ?? []) as ExpenseSplit[];
   }
@@ -93,6 +97,12 @@ export default async function DashboardPage() {
     const arr = contributionsByOuting.get(c.outing_id) ?? [];
     arr.push(c);
     contributionsByOuting.set(c.outing_id, arr);
+  }
+  const coveragesByOuting = new Map<string, ContributionCoverage[]>();
+  for (const c of contributionCoverages) {
+    const arr = coveragesByOuting.get(c.outing_id) ?? [];
+    arr.push(c);
+    coveragesByOuting.set(c.outing_id, arr);
   }
   const expensesByOuting = new Map<string, Expense[]>();
   for (const e of expenses) {
@@ -111,6 +121,7 @@ export default async function DashboardPage() {
     const ledger = computeOutingLedger({
       members: membersByOuting.get(outing.id) ?? [],
       contributions: contributionsByOuting.get(outing.id) ?? [],
+      contributionCoverages: coveragesByOuting.get(outing.id) ?? [],
       expenses: expensesByOuting.get(outing.id) ?? [],
       expenseSplits: splitsByOuting.get(outing.id) ?? [],
     });

@@ -6,6 +6,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { PublicOutingView } from "./PublicOutingView";
 import type {
   Contribution,
+  ContributionCoverage,
   Expense,
   ExpenseSplit,
   OutingMember,
@@ -18,6 +19,7 @@ interface PublicPayload {
   outing: Outing;
   members: OutingMember[];
   contributions: Contribution[];
+  contribution_coverages?: ContributionCoverage[];
   expenses: Expense[];
   expense_splits: ExpenseSplit[];
 }
@@ -64,6 +66,7 @@ export default async function PublicOutingPage({
       outing={payload.outing}
       members={payload.members}
       contributions={payload.contributions}
+      contributionCoverages={payload.contribution_coverages ?? []}
       expenses={payload.expenses}
       splits={payload.expense_splits}
     />

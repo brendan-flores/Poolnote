@@ -4,6 +4,11 @@ export const MAX_TITLE_LENGTH = 80;
 export const MAX_DESCRIPTION_LENGTH = 300;
 export const MAX_NAME_LENGTH = 50;
 export const MAX_NOTE_LENGTH = 200;
+export const MAX_ACCOUNT_LABEL_LENGTH = 80;
+
+export type ValidationResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: string };
 
 export function validateOutingTitle(title: string): string | null {
   const t = title.trim();
@@ -31,6 +36,27 @@ export function validateNote(note: string | null | undefined): string | null {
   if (note == null) return null;
   if (note.length > MAX_NOTE_LENGTH) return `Note must be ${MAX_NOTE_LENGTH} characters or fewer.`;
   return null;
+}
+
+export function validatePaymentMethod(raw: string): ValidationResult<string> {
+  const value = raw.trim();
+  if (value.length < 1) return { ok: false, error: "Payment method is required." };
+  if (value.length > MAX_ACCOUNT_LABEL_LENGTH) {
+    return { ok: false, error: `Payment method must be ${MAX_ACCOUNT_LABEL_LENGTH} characters or fewer.` };
+  }
+  return { ok: true, value };
+}
+
+export function validateDestination(
+  raw: string | null | undefined
+): ValidationResult<string | null> {
+  if (raw == null) return { ok: true, value: null };
+  const value = raw.trim();
+  if (value.length < 1) return { ok: false, error: "Destination is required." };
+  if (value.length > MAX_ACCOUNT_LABEL_LENGTH) {
+    return { ok: false, error: `Destination must be ${MAX_ACCOUNT_LABEL_LENGTH} characters or fewer.` };
+  }
+  return { ok: true, value };
 }
 
 export function validateCurrencyCode(code: string): code is CurrencyCode {

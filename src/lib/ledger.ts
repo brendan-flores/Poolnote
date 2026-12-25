@@ -1,5 +1,7 @@
 import type {
   Contribution,
+  ContributionCoverage,
+  CoverageBalance,
   Expense,
   ExpenseSplit,
   MemberStanding,
@@ -90,16 +92,20 @@ export function calculateExpenseSplits(args: CalculateExpenseSplitsArgs): Expens
 export interface ComputeLedgerInput {
   members: OutingMember[];
   contributions: Contribution[];
+  contributionCoverages?: ContributionCoverage[];
   expenses: Expense[];
   expenseSplits: ExpenseSplit[];
 }
 
 export function computeOutingLedger(input: ComputeLedgerInput): OutingLedger {
   const { members, contributions, expenses, expenseSplits } = input;
+  const contributionCoverages = input.contributionCoverages ?? [];
 
   const sortedMembers = sortMembers(members);
 
-  const totalPooledCents = contributions.reduce((s, c) => s + c.amount_cents, 0);
+  const totalPooledCents =
+    contributions.reduce((s, c) => s + c.amount_cents, 0) +
+    contributionCoverages.reduce((s, c) => s + c.amount_cents, 0);
   const totalSpentFromPotCents = expenses
     .filter((e) => e.paid_by_member_id === null)
     .reduce((s, e) => s + e.amount_cents, 0);
@@ -112,6 +118,12 @@ export function computeOutingLedger(input: ComputeLedgerInput): OutingLedger {
   const contributedBy = new Map<string, number>();
   for (const c of contributions) {
     contributedBy.set(c.member_id, (contributedBy.get(c.member_id) ?? 0) + c.amount_cents);
+  }
+  for (const c of contributionCoverages) {
+    contributedBy.set(
+      c.covered_for_member_id,
+      (contributedBy.get(c.covered_for_member_id) ?? 0) + c.amount_cents
+    );
   }
   const oopBy = new Map<string, number>();
   for (const e of expenses) {
@@ -139,10 +151,16 @@ export function computeOutingLedger(input: ComputeLedgerInput): OutingLedger {
 
   const settlements = computeSettlements(memberStandings, potCashRemainingCents);
 
-  const hasActivity = contributions.length > 0 || expenses.length > 0;
+  const coverageBalances = computeCoverageBalances(members, contributionCoverages);
+  const unpaidCoverageCount = contributionCoverages.filter((c) => c.repaid_at === null).length;
+  const unpaidCoverageTotalCents = coverageBalances.reduce((s, b) => s + b.amount_cents, 0);
+
+  const hasActivity =
+    contributions.length > 0 || expenses.length > 0 || contributionCoverages.length > 0;
   const isSettled =
     hasActivity &&
     potCashRemainingCents === 0 &&
+    unpaidCoverageCount === 0 &&
     memberStandings.every((m) => m.net_balance_cents === 0);
 
   return {
@@ -153,8 +171,59 @@ export function computeOutingLedger(input: ComputeLedgerInput): OutingLedger {
     pot_cash_remaining_cents: potCashRemainingCents,
     member_standings: memberStandings,
     settlements,
+    coverage_balances: coverageBalances,
+    unpaid_coverage_total_cents: unpaidCoverageTotalCents,
+    unpaid_coverage_count: unpaidCoverageCount,
     is_settled: isSettled,
   };
+}
+
+/**
+ * Net member-to-member coverage debts. Only unpaid coverages
+ * (repaid_at === null) count; opposite-direction debts between the same pair
+ * offset each other. Deterministic ordering: amount desc, then names asc.
+ */
+export function computeCoverageBalances(
+  members: OutingMember[],
+  contributionCoverages: ContributionCoverage[]
+): CoverageBalance[] {
+  const nameById = new Map(members.map((m) => [m.id, m.name]));
+
+  // Unordered pair → signed cents. Positive means the lexicographically
+  // smaller member id owes the larger one; negative means the reverse.
+  const pairNet = new Map<string, number>();
+  for (const c of contributionCoverages) {
+    if (c.repaid_at !== null) continue;
+    const debtor = c.covered_for_member_id;
+    const creditor = c.covered_by_member_id;
+    const [lo, hi] = debtor < creditor ? [debtor, creditor] : [creditor, debtor];
+    const sign = debtor === lo ? 1 : -1;
+    const key = `${lo}|${hi}`;
+    pairNet.set(key, (pairNet.get(key) ?? 0) + sign * c.amount_cents);
+  }
+
+  const balances: CoverageBalance[] = [];
+  for (const [key, net] of pairNet) {
+    if (net === 0) continue;
+    const [lo, hi] = key.split("|");
+    const debtorIsLo = net > 0;
+    const from_member_id = debtorIsLo ? lo : hi;
+    const to_member_id = debtorIsLo ? hi : lo;
+    balances.push({
+      from_member_id,
+      from_member_name: nameById.get(from_member_id) ?? "Member",
+      to_member_id,
+      to_member_name: nameById.get(to_member_id) ?? "Member",
+      amount_cents: Math.abs(net),
+    });
+  }
+
+  return balances.sort(
+    (a, b) =>
+      b.amount_cents - a.amount_cents ||
+      a.from_member_name.localeCompare(b.from_member_name) ||
+      a.to_member_name.localeCompare(b.to_member_name)
+  );
 }
 
 function compareStandings(a: MemberStanding, b: MemberStanding): number {

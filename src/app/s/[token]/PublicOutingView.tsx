@@ -7,12 +7,15 @@ import { Eye, RefreshCw } from "lucide-react";
 import { formatMinor, getCurrencyPreset } from "@/lib/currency";
 import { TicketMark } from "@/components/brand/TicketMark";
 import { TripCostCard } from "@/components/outing/TripCostCard";
+import { FundLocationsCard } from "@/components/outing/FundLocationsCard";
 import { MemberStandingsTable } from "@/components/outing/MemberStandingsTable";
 import { SettlementsTable } from "@/components/outing/SettlementsTable";
+import { CoveragesView } from "@/components/outing/CoveragesView";
 import { LedgerView } from "@/components/outing/LedgerView";
 import { computeOutingLedger } from "@/lib/ledger";
 import type {
   Contribution,
+  ContributionCoverage,
   Expense,
   ExpenseSplit,
   Outing,
@@ -92,7 +95,7 @@ function PublicMasthead({
 
       <div className="pt-xs">
         <div className="flex items-center justify-between gap-sm mb-xs">
-          <span className="font-label text-label-md text-masthead-muted/75">Pot Cash Remaining</span>
+          <span className="font-label text-label-md text-masthead-muted/75">Fund Remaining</span>
           <span className="font-label text-label-sm text-masthead-muted/65">Cash in hand</span>
         </div>
         <p className="font-display text-display-lg text-white tabular-nums mb-md">
@@ -106,7 +109,7 @@ function PublicMasthead({
             </p>
           </div>
           <div className="pl-md">
-            <p className="font-label text-label-sm text-masthead-muted/70 mb-xs">Spent from Pot</p>
+            <p className="font-label text-label-sm text-masthead-muted/70 mb-xs">Paid from Fund</p>
             <p className="font-body text-body-md font-semibold text-on-primary tabular-nums">
               {formatMinor(ledger.total_spent_from_pot_cents, currencyCode)}
             </p>
@@ -121,27 +124,42 @@ export function PublicOutingView({
   outing,
   members,
   contributions,
+  contributionCoverages = [],
   expenses,
   splits,
 }: {
   outing: Outing;
   members: OutingMember[];
   contributions: Contribution[];
+  contributionCoverages?: ContributionCoverage[];
   expenses: Expense[];
   splits: ExpenseSplit[];
 }) {
-  const [tab, setTab] = useState<"overview" | "ledger">("overview");
+  const [tab, setTab] = useState<"overview" | "ledger" | "coverages">("overview");
   const [memberFilter, setMemberFilter] = useState<string | null>(null);
 
   const ledger = useMemo(
-    () => computeOutingLedger({ members, contributions, expenses, expenseSplits: splits }),
-    [members, contributions, expenses, splits]
+    () =>
+      computeOutingLedger({
+        members,
+        contributions,
+        contributionCoverages,
+        expenses,
+        expenseSplits: splits,
+      }),
+    [members, contributions, contributionCoverages, expenses, splits]
   );
-  const transactionCount = contributions.length + expenses.length;
+  const transactionCount =
+    contributions.length + contributionCoverages.length + expenses.length;
 
   const overviewContent = (
     <div className="flex flex-col gap-lg">
       <TripCostCard ledger={ledger} currencyCode={outing.currency_code} />
+      <FundLocationsCard
+        contributions={contributions}
+        coverages={contributionCoverages}
+        currencyCode={outing.currency_code}
+      />
       <MemberStandingsTable
         standings={ledger.member_standings}
         currencyCode={outing.currency_code}
@@ -163,12 +181,25 @@ export function PublicOutingView({
       outingId={outing.id}
       members={members}
       contributions={contributions}
+      contributionCoverages={contributionCoverages}
       expenses={expenses}
       splits={splits}
       currencyCode={outing.currency_code}
       readOnly
       memberFilter={memberFilter}
       onClearMemberFilter={() => setMemberFilter(null)}
+    />
+  );
+
+  const coveragesContent = (
+    <CoveragesView
+      coverages={contributionCoverages}
+      coverageBalances={ledger.coverage_balances}
+      unpaidCoverageTotalCents={ledger.unpaid_coverage_total_cents}
+      unpaidCoverageCount={ledger.unpaid_coverage_count}
+      members={members}
+      currencyCode={outing.currency_code}
+      readOnly
     />
   );
 
@@ -189,7 +220,7 @@ export function PublicOutingView({
         <div className="flex min-w-0 flex-col lg:col-start-2 lg:row-start-1">
           {/* Pill-docked tabs */}
           <div className="pt-lg">
-          <div role="tablist" aria-label="Outing sections" className="grid grid-cols-2 bg-surface-subtle rounded-xl p-xs max-w-md">
+          <div role="tablist" aria-label="Outing sections" className="grid grid-cols-3 bg-surface-subtle rounded-xl p-xs max-w-md">
             <button
               role="tab"
               aria-selected={tab === "overview"}
@@ -221,11 +252,35 @@ export function PublicOutingView({
                 </span>
               </span>
             </button>
+            <button
+              role="tab"
+              aria-selected={tab === "coverages"}
+              onClick={() => setTab("coverages")}
+              className={cn(
+                "py-sm text-center rounded-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                tab === "coverages"
+                  ? "bg-surface text-primary font-semibold cool-pill-shadow"
+                  : "text-on-surface-muted hover:text-on-surface"
+              )}
+            >
+              <span className="font-body text-body-sm">
+                Coverages{" "}
+                {ledger.unpaid_coverage_count > 0 && (
+                  <span className="tabular-nums text-label-md text-accent ml-xs">
+                    {ledger.unpaid_coverage_count}
+                  </span>
+                )}
+              </span>
+            </button>
           </div>
         </div>
 
           <main className="py-lg pb-xl flex flex-col gap-lg">
-            {tab === "overview" ? overviewContent : ledgerContent}
+            {tab === "overview"
+              ? overviewContent
+              : tab === "ledger"
+                ? ledgerContent
+                : coveragesContent}
           </main>
         </div>
       </div>

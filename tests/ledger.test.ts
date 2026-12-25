@@ -1,8 +1,14 @@
 import { describe, it, expect } from "vitest";
 import { parseMajorToMinor, formatMinor } from "@/lib/currency";
-import { calculateExpenseSplits, computeOutingLedger } from "@/lib/ledger";
+import { calculateExpenseSplits, computeCoverageBalances, computeOutingLedger } from "@/lib/ledger";
 import { isValidISODate, formatLongDate, currentLocalDateISO, formatUpperDate } from "@/lib/dates";
-import type { Contribution, Expense, ExpenseSplit, OutingMember } from "@/types/database";
+import type {
+  Contribution,
+  ContributionCoverage,
+  Expense,
+  ExpenseSplit,
+  OutingMember,
+} from "@/types/database";
 
 // ---------------------------------------------------------------------------
 // Currency
@@ -346,5 +352,242 @@ describe("settlement edge cases", () => {
     });
     const sum = l.member_standings.reduce((s, m) => s + m.net_balance_cents, 0);
     expect(sum).toBe(l.pot_cash_remaining_cents);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Contribution coverages
+// ---------------------------------------------------------------------------
+
+const covMembers: OutingMember[] = [
+  { id: "m-gab", outing_id: "o1", name: "Gab", sort_order: 0, created_at: "" },
+  { id: "m-chan", outing_id: "o1", name: "Chan2", sort_order: 1, created_at: "" },
+  { id: "m-mika", outing_id: "o1", name: "Mika", sort_order: 2, created_at: "" },
+];
+
+function makeCoverage(partial: Partial<ContributionCoverage> & Pick<ContributionCoverage, "covered_by_member_id" | "covered_for_member_id" | "amount_cents">): ContributionCoverage {
+  return {
+    id: partial.id ?? `cv-${Math.random().toString(36).slice(2)}`,
+    outing_id: "o1",
+    payment_method: "GCash",
+    note: null,
+    covered_at: "2026-12-24",
+    repaid_at: null,
+    created_at: "",
+    ...partial,
+  };
+}
+
+describe("computeCoverageBalances", () => {
+  it("nets same-direction unpaid coverages into one row", () => {
+    const balances = computeCoverageBalances(covMembers, [
+      makeCoverage({ id: "a", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 40000 }),
+      makeCoverage({ id: "b", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 10000 }),
+    ]);
+    expect(balances).toEqual([
+      {
+        from_member_id: "m-chan",
+        from_member_name: "Chan2",
+        to_member_id: "m-gab",
+        to_member_name: "Gab",
+        amount_cents: 50000,
+      },
+    ]);
+  });
+
+  it("offsets opposite-direction unpaid coverages", () => {
+    const balances = computeCoverageBalances(covMembers, [
+      makeCoverage({ id: "a", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 40000 }),
+      makeCoverage({ id: "b", covered_by_member_id: "m-chan", covered_for_member_id: "m-gab", amount_cents: 15000 }),
+    ]);
+    expect(balances).toEqual([
+      {
+        from_member_id: "m-chan",
+        from_member_name: "Chan2",
+        to_member_id: "m-gab",
+        to_member_name: "Gab",
+        amount_cents: 25000,
+      },
+    ]);
+  });
+
+  it("emits no row when opposite unpaid coverages net to zero", () => {
+    const balances = computeCoverageBalances(covMembers, [
+      makeCoverage({ id: "a", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 40000 }),
+      makeCoverage({ id: "b", covered_by_member_id: "m-chan", covered_for_member_id: "m-gab", amount_cents: 40000 }),
+    ]);
+    expect(balances).toEqual([]);
+  });
+
+  it("excludes repaid coverages from balances", () => {
+    const balances = computeCoverageBalances(covMembers, [
+      makeCoverage({ id: "a", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 40000, repaid_at: "2026-12-25T10:00:00Z" }),
+      makeCoverage({ id: "b", covered_by_member_id: "m-gab", covered_for_member_id: "m-mika", amount_cents: 10000 }),
+    ]);
+    expect(balances).toHaveLength(1);
+    expect(balances[0].from_member_name).toBe("Mika");
+    expect(balances[0].amount_cents).toBe(10000);
+  });
+
+  it("sorts by amount desc then names asc", () => {
+    const balances = computeCoverageBalances(covMembers, [
+      makeCoverage({ id: "a", covered_by_member_id: "m-mika", covered_for_member_id: "m-chan", amount_cents: 10000 }),
+      makeCoverage({ id: "b", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 30000 }),
+      makeCoverage({ id: "c", covered_by_member_id: "m-mika", covered_for_member_id: "m-gab", amount_cents: 30000 }),
+    ]);
+    expect(balances.map((b) => `${b.from_member_name}->${b.to_member_name}:${b.amount_cents}`)).toEqual([
+      "Chan2->Gab:30000",
+      "Gab->Mika:30000",
+      "Chan2->Mika:10000",
+    ]);
+  });
+});
+
+describe("ledger with contribution coverages", () => {
+  const baseContributions: Contribution[] = [
+    { id: "c1", outing_id: "o1", member_id: "m-gab", amount_cents: 1000000, payment_method: "GCash", note: null, contributed_at: "2026-12-20", created_at: "" },
+  ];
+  const baseExpenses: Expense[] = [
+    { id: "e1", outing_id: "o1", title: "Pot expense", category: "General", amount_cents: 200000, paid_by_member_id: null, split_type: "equal", note: null, spent_at: "2026-12-21", created_at: "" },
+  ];
+  const baseSplits: ExpenseSplit[] = [
+    { id: "s1", outing_id: "o1", expense_id: "e1", member_id: "m-gab", share_cents: 100000 },
+    { id: "s2", outing_id: "o1", expense_id: "e1", member_id: "m-chan", share_cents: 100000 },
+  ];
+
+  it("credits covered_for member and pot without touching covered_by or OOP", () => {
+    const coverages = [
+      makeCoverage({ id: "cv1", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 50000 }),
+    ];
+    const l = computeOutingLedger({
+      members: covMembers.slice(0, 2),
+      contributions: baseContributions,
+      contributionCoverages: coverages,
+      expenses: baseExpenses,
+      expenseSplits: baseSplits,
+    });
+
+    // pooled = 1000000 + 50000; pot spent 200000 → remaining 850000
+    expect(l.total_pooled_cents).toBe(1050000);
+    expect(l.pot_cash_remaining_cents).toBe(850000);
+    expect(l.total_out_of_pocket_cents).toBe(0);
+
+    const gab = l.member_standings.find((s) => s.member.id === "m-gab")!;
+    const chan = l.member_standings.find((s) => s.member.id === "m-chan")!;
+    // Gab: contributed 1000000, share 100000 → net 900000 (unchanged by covering)
+    expect(gab.contributed_cents).toBe(1000000);
+    expect(gab.net_balance_cents).toBe(900000);
+    // Chan: contributed 50000 (coverage), share 100000 → net -50000
+    expect(chan.contributed_cents).toBe(50000);
+    expect(chan.net_balance_cents).toBe(-50000);
+
+    expect(l.unpaid_coverage_count).toBe(1);
+    expect(l.unpaid_coverage_total_cents).toBe(50000);
+    expect(l.coverage_balances).toEqual([
+      {
+        from_member_id: "m-chan",
+        from_member_name: "Chan2",
+        to_member_id: "m-gab",
+        to_member_name: "Gab",
+        amount_cents: 50000,
+      },
+    ]);
+
+    // Invariant: 900000 + (-50000) = 850000
+    const sum = l.member_standings.reduce((s, m) => s + m.net_balance_cents, 0);
+    expect(sum).toBe(l.pot_cash_remaining_cents);
+
+    // Settlements: chan owes gab 50000 direct, then pot refunds gab's remaining 850000
+    expect(l.settlements).toEqual([
+      { type: "direct", from_member_id: "m-chan", to_member_id: "m-gab", amount_cents: 50000 },
+      { type: "refund", from_member_id: null, to_member_id: "m-gab", amount_cents: 850000 },
+    ]);
+  });
+
+  it("keeps pot and standings when coverage is repaid", () => {
+    const coverages = [
+      makeCoverage({ id: "cv1", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 50000, repaid_at: "2026-12-25T10:00:00Z" }),
+    ];
+    const l = computeOutingLedger({
+      members: covMembers.slice(0, 2),
+      contributions: baseContributions,
+      contributionCoverages: coverages,
+      expenses: baseExpenses,
+      expenseSplits: baseSplits,
+    });
+    expect(l.total_pooled_cents).toBe(1050000);
+    expect(l.pot_cash_remaining_cents).toBe(850000);
+    expect(l.unpaid_coverage_count).toBe(0);
+    expect(l.unpaid_coverage_total_cents).toBe(0);
+    expect(l.coverage_balances).toEqual([]);
+    const chan = l.member_standings.find((s) => s.member.id === "m-chan")!;
+    expect(chan.contributed_cents).toBe(50000);
+  });
+
+  it("is_settled stays false while a coverage is unpaid even with zero nets and pot", () => {
+    // Fully settled base: A contributes 100000, pot expense 100000 all to A.
+    const settledBase = {
+      members: covMembers.slice(0, 2),
+      contributions: [
+        { id: "c1", outing_id: "o1", member_id: "m-gab", amount_cents: 100000, payment_method: "GCash" as const, note: null, contributed_at: "2026-12-20", created_at: "" },
+      ],
+      expenses: [
+        { id: "e1", outing_id: "o1", title: "Shared", category: "General" as const, amount_cents: 100000, paid_by_member_id: null, split_type: "custom" as const, note: null, spent_at: "2026-12-21", created_at: "" },
+      ],
+      expenseSplits: [
+        { id: "s1", outing_id: "o1", expense_id: "e1", member_id: "m-gab", share_cents: 100000 },
+      ],
+    };
+    const withoutCoverage = computeOutingLedger(settledBase);
+    expect(withoutCoverage.is_settled).toBe(true);
+
+    // Add unpaid coverage Gab→Chan 40000 + matching pot expense 40000 split all to Chan.
+    const coveredExpenses: Expense[] = [
+      ...settledBase.expenses,
+      { id: "e2", outing_id: "o1", title: "Covered spend", category: "General", amount_cents: 40000, paid_by_member_id: null, split_type: "custom", note: null, spent_at: "2026-12-22", created_at: "" },
+    ];
+    const coveredSplits: ExpenseSplit[] = [
+      ...settledBase.expenseSplits,
+      { id: "s2", outing_id: "o1", expense_id: "e2", member_id: "m-chan", share_cents: 40000 },
+    ];
+    const withCoverage = computeOutingLedger({
+      members: settledBase.members,
+      contributions: settledBase.contributions,
+      contributionCoverages: [
+        makeCoverage({ id: "cv1", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 40000 }),
+      ],
+      expenses: coveredExpenses,
+      expenseSplits: coveredSplits,
+    });
+    expect(withCoverage.pot_cash_remaining_cents).toBe(0);
+    expect(withCoverage.member_standings.every((m) => m.net_balance_cents === 0)).toBe(true);
+    expect(withCoverage.unpaid_coverage_count).toBe(1);
+    expect(withCoverage.is_settled).toBe(false);
+
+    const repaid = computeOutingLedger({
+      members: settledBase.members,
+      contributions: settledBase.contributions,
+      contributionCoverages: [
+        makeCoverage({ id: "cv1", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 40000, repaid_at: "2026-12-26T00:00:00Z" }),
+      ],
+      expenses: coveredExpenses,
+      expenseSplits: coveredSplits,
+    });
+    expect(repaid.is_settled).toBe(true);
+  });
+
+  it("coverage-only outing counts as activity", () => {
+    const l = computeOutingLedger({
+      members: covMembers.slice(0, 2),
+      contributions: [],
+      contributionCoverages: [
+        makeCoverage({ id: "cv1", covered_by_member_id: "m-gab", covered_for_member_id: "m-chan", amount_cents: 50000 }),
+      ],
+      expenses: [],
+      expenseSplits: [],
+    });
+    expect(l.total_pooled_cents).toBe(50000);
+    expect(l.pot_cash_remaining_cents).toBe(50000);
+    expect(l.is_settled).toBe(false);
   });
 });

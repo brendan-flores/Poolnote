@@ -6,21 +6,23 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
 import { parseMajorToMinor } from "@/lib/currency";
 import {
+  validateDestination,
   validateMemberName,
   validateNote,
+  validatePaymentMethod,
 } from "@/lib/validation";
 import type {
+  CoveragePaymentMethod,
   CurrencyCode,
   ExpenseCategory,
   ExpenseSplitInput,
-  PaymentMethod,
   SplitType,
 } from "@/types/database";
 import { isValidISODate } from "@/lib/dates";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
-const PAYMENT_METHODS: PaymentMethod[] = ["GCash", "Maya", "Cash", "Bank Transfer", "Other"];
+const COVERAGE_PAYMENT_METHODS: CoveragePaymentMethod[] = ["GCash", "Maya", "Cash", "Bank Transfer", "Other"];
 const CATEGORIES: ExpenseCategory[] = [
   "Food & Drinks", "Transport", "Accommodation", "Activities", "Supplies", "General", "Other",
 ];
@@ -90,17 +92,26 @@ export async function deleteMember(memberId: string, outingId: string): Promise<
   try {
     const supabase = await requireUser();
 
-    const [contribs, paidExpenses, splits] = await Promise.all([
+    const [contribs, paidExpenses, splits, coverages] = await Promise.all([
       supabase.from("contributions").select("id", { count: "exact", head: true }).eq("member_id", memberId),
       supabase.from("expenses").select("id", { count: "exact", head: true }).eq("paid_by_member_id", memberId),
       supabase.from("expense_splits").select("id", { count: "exact", head: true }).eq("member_id", memberId),
+      supabase
+        .from("contribution_coverages")
+        .select("id", { count: "exact", head: true })
+        .eq("outing_id", outingId)
+        .or(`covered_by_member_id.eq.${memberId},covered_for_member_id.eq.${memberId}`),
     ]);
 
-    const linked = (contribs.count ?? 0) + (paidExpenses.count ?? 0) + (splits.count ?? 0);
+    const linked =
+      (contribs.count ?? 0) +
+      (paidExpenses.count ?? 0) +
+      (splits.count ?? 0) +
+      (coverages.count ?? 0);
     if (linked > 0) {
       return {
         ok: false,
-        error: `This member has ${linked} linked record${linked === 1 ? "" : "s"} (contributions, expenses, or splits). Edit or remove those first.`,
+        error: `This member has ${linked} linked record${linked === 1 ? "" : "s"} (contributions, coverages, expenses, or splits). Edit or remove those first.`,
       };
     }
 
@@ -127,13 +138,19 @@ export async function saveContribution(input: {
   member_id: string;
   amount_input: string;
   currency_code: CurrencyCode;
-  payment_method: PaymentMethod;
+  payment_method: string;
+  destination: string;
   note?: string;
   contributed_at: string;
 }): Promise<ActionResult> {
   const amount = parseMajorToMinor(input.amount_input, input.currency_code);
   if (amount === null || amount <= 0) return { ok: false, error: "Enter a valid amount greater than zero." };
-  if (!PAYMENT_METHODS.includes(input.payment_method)) return { ok: false, error: "Invalid payment method." };
+  const methodResult = validatePaymentMethod(input.payment_method);
+  if (!methodResult.ok) return { ok: false, error: methodResult.error };
+  const destinationResult = validateDestination(input.destination);
+  if (!destinationResult.ok) return { ok: false, error: destinationResult.error };
+  const destination = destinationResult.value;
+  if (destination === null) return { ok: false, error: "Destination is required." };
   if (!isValidISODate(input.contributed_at)) return { ok: false, error: "Invalid date." };
   const noteErr = validateNote(input.note);
   if (noteErr) return { ok: false, error: noteErr };
@@ -144,7 +161,8 @@ export async function saveContribution(input: {
       outing_id: input.outing_id,
       member_id: input.member_id,
       amount_cents: amount,
-      payment_method: input.payment_method,
+      payment_method: methodResult.value,
+      destination,
       note: input.note?.trim() || null,
       contributed_at: input.contributed_at,
     };
@@ -173,6 +191,105 @@ export async function deleteContribution(contributionId: string, outingId: strin
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Failed to delete contribution." };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Contribution coverages
+// ---------------------------------------------------------------------------
+
+export async function saveContributionCoverage(input: {
+  outing_id: string;
+  coverage_id?: string | null;
+  covered_by_member_id: string;
+  covered_for_member_id: string;
+  amount_input: string;
+  currency_code: CurrencyCode;
+  payment_method: CoveragePaymentMethod;
+  note?: string;
+  covered_at: string;
+}): Promise<ActionResult> {
+  if (!input.covered_by_member_id || !input.covered_for_member_id) {
+    return { ok: false, error: "Select both members." };
+  }
+  if (input.covered_by_member_id === input.covered_for_member_id) {
+    return { ok: false, error: "A member cannot cover their own share." };
+  }
+  const amount = parseMajorToMinor(input.amount_input, input.currency_code);
+  if (amount === null || amount <= 0) return { ok: false, error: "Enter a valid amount greater than zero." };
+  if (!COVERAGE_PAYMENT_METHODS.includes(input.payment_method)) return { ok: false, error: "Invalid payment method." };
+  if (!isValidISODate(input.covered_at)) return { ok: false, error: "Invalid date." };
+  const noteErr = validateNote(input.note);
+  if (noteErr) return { ok: false, error: noteErr };
+
+  try {
+    const supabase = await requireUser();
+    const row = {
+      outing_id: input.outing_id,
+      covered_by_member_id: input.covered_by_member_id,
+      covered_for_member_id: input.covered_for_member_id,
+      amount_cents: amount,
+      payment_method: input.payment_method,
+      note: input.note?.trim() || null,
+      covered_at: input.covered_at,
+    };
+    const { data, error } = input.coverage_id
+      ? await supabase
+          .from("contribution_coverages")
+          .update(row)
+          .eq("id", input.coverage_id)
+          .eq("outing_id", input.outing_id)
+          .select("id")
+          .single()
+      : await supabase
+          .from("contribution_coverages")
+          .insert(row)
+          .select("id")
+          .single();
+    if (error) return { ok: false, error: error.message };
+    revalidateOuting(input.outing_id);
+    return { ok: true, id: data?.id as string | undefined };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to save coverage." };
+  }
+}
+
+export async function toggleContributionCoverageRepaid(
+  outingId: string,
+  coverageId: string,
+  repaid: boolean
+): Promise<ActionResult> {
+  try {
+    const supabase = await requireUser();
+    const { error } = await supabase
+      .from("contribution_coverages")
+      .update({ repaid_at: repaid ? new Date().toISOString() : null })
+      .eq("id", coverageId)
+      .eq("outing_id", outingId);
+    if (error) return { ok: false, error: error.message };
+    revalidateOuting(outingId);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to update coverage." };
+  }
+}
+
+export async function deleteContributionCoverage(
+  outingId: string,
+  coverageId: string
+): Promise<ActionResult> {
+  try {
+    const supabase = await requireUser();
+    const { error } = await supabase
+      .from("contribution_coverages")
+      .delete()
+      .eq("id", coverageId)
+      .eq("outing_id", outingId);
+    if (error) return { ok: false, error: error.message };
+    revalidateOuting(outingId);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to delete coverage." };
   }
 }
 

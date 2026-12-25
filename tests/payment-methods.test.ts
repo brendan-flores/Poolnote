@@ -18,4 +18,10 @@ describe("paymentMethodLabel", () => {
       expect(paymentMethodLabel(method)).toBe(label);
     }
   });
+
+  it("passes through custom bank/e-wallet labels trimmed", () => {
+    expect(paymentMethodLabel("  UnionBank  ")).toBe("UnionBank");
+    expect(paymentMethodLabel("BPI")).toBe("BPI");
+    expect(paymentMethodLabel("GCash")).toBe("GCash");
+  });
 });

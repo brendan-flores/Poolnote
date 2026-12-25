@@ -1,24 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { Calendar, CheckCircle2 } from "lucide-react";
+import { Calendar, CheckCircle2, Landmark, Wallet } from "lucide-react";
 import { DropdownSelect } from "@/components/ui/Dropdown";
 import { toast } from "@/lib/toast";
 import { FormModal } from "@/components/ui/FormModal";
 import { formatMinor, getCurrencyPreset, parseMajorToMinor } from "@/lib/currency";
 import { currentLocalDateISO, isValidISODate } from "@/lib/dates";
+import { paymentMethodLabel } from "@/lib/payment-methods";
+import { AccountCombobox } from "@/components/outing/AccountCombobox";
 import { saveContribution } from "@/app/outings/[id]/actions";
-import type { Contribution, CurrencyCode, MemberStanding, OutingMember, PaymentMethod } from "@/types/database";
+import type { Contribution, CurrencyCode, MemberStanding, OutingMember } from "@/types/database";
 import { cn } from "@/lib/utils";
-
-const METHODS: PaymentMethod[] = ["GCash", "Maya", "Cash", "Bank Transfer", "Other"];
-const METHOD_LABEL: Record<PaymentMethod, string> = {
-  GCash: "GCash",
-  Maya: "Maya",
-  Cash: "Cash",
-  "Bank Transfer": "Bank",
-  Other: "Other",
-};
 
 export function ContributionModal({
   open,
@@ -44,7 +37,8 @@ export function ContributionModal({
 
   const [memberId, setMemberId] = useState(existing?.member_id ?? members[0]?.id ?? "");
   const [amount, setAmount] = useState("");
-  const [method, setMethod] = useState<PaymentMethod>(existing?.payment_method ?? "GCash");
+  const [method, setMethod] = useState(existing?.payment_method ?? "GCash");
+  const [destination, setDestination] = useState(existing?.destination ?? "");
   const [date, setDate] = useState(existing?.contributed_at ?? currentLocalDateISO());
   const [note, setNote] = useState(existing?.note ?? "");
   const [pending, setPending] = useState(false);
@@ -57,6 +51,7 @@ export function ContributionModal({
       setMemberId(existing?.member_id ?? members[0]?.id ?? "");
       setAmount(existing ? String(existing.amount_cents / preset.scale) : "");
       setMethod(existing?.payment_method ?? "GCash");
+      setDestination(existing?.destination ?? "");
       setDate(existing?.contributed_at ?? currentLocalDateISO());
       setNote(existing?.note ?? "");
       setError(null);
@@ -87,12 +82,18 @@ export function ContributionModal({
 
   const helper = standingHelper();
   const owesAmount = standing && standing.net_balance_cents < 0 ? -standing.net_balance_cents : 0;
+  const flowDestination = destination.trim();
+  const flowSummary = flowDestination
+    ? `Via ${paymentMethodLabel(method)} → Held in ${flowDestination}`
+    : `Via ${paymentMethodLabel(method)}`;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!memberId) { setError("Select a member."); return; }
     if (parsed === null || parsed <= 0) { setError("Enter a valid amount greater than zero."); return; }
+    if (!method.trim()) { setError("Select a payment method."); return; }
+    if (!destination.trim()) { setError("Select a destination."); return; }
     if (!isValidISODate(date)) { setError("Pick a valid date."); return; }
 
     setPending(true);
@@ -102,7 +103,8 @@ export function ContributionModal({
       member_id: memberId,
       amount_input: amount,
       currency_code: currencyCode,
-      payment_method: method,
+      payment_method: method.trim(),
+      destination: destination.trim(),
       note: note || undefined,
       contributed_at: date,
     });
@@ -191,30 +193,40 @@ export function ContributionModal({
           </div>
         </div>
 
-        {/* Payment method chips */}
-        <div className="flex flex-col gap-sm">
-          <span className="font-label text-label-md text-on-surface-muted">Payment method</span>
-          <div role="radiogroup" aria-label="Payment method" className="flex flex-wrap items-center gap-sm">
-            {METHODS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={method === m}
-                onClick={() => setMethod(m)}
-                className={cn(
-                  "h-9 px-md rounded-md flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                  method === m
-                    ? "bg-accent-container border border-accent/40 text-accent"
-                    : "bg-surface border border-outline text-on-surface-muted hover:text-on-surface"
-                )}
-              >
-                <span className={cn("font-label text-label-md", method === m && "font-semibold")}>
-                  {METHOD_LABEL[m]}
-                </span>
-              </button>
-            ))}
+        {/* Payment method */}
+        <div className="flex flex-col gap-xs">
+          <div className="flex items-center justify-between gap-sm">
+            <label id="contribution-method-label" className="font-label text-label-md text-on-surface-muted">
+              Payment method
+            </label>
+            <span className="font-label text-label-sm text-on-surface-muted">How it was sent</span>
           </div>
+          <AccountCombobox
+            id="contribution-method"
+            value={method}
+            onChange={setMethod}
+            icon={Wallet}
+            placeholder="Select payment method…"
+            ariaLabelledBy="contribution-method-label"
+          />
+        </div>
+
+        {/* Destination */}
+        <div className="flex flex-col gap-xs">
+          <div className="flex items-center justify-between gap-sm">
+            <label id="contribution-destination-label" className="font-label text-label-md text-on-surface-muted">
+              Destination
+            </label>
+            <span className="font-label text-label-sm text-on-surface-muted">Where funds are held</span>
+          </div>
+          <AccountCombobox
+            id="contribution-destination"
+            value={destination}
+            onChange={setDestination}
+            icon={Landmark}
+            placeholder="Select bank, e-wallet, or cash…"
+            ariaLabelledBy="contribution-destination-label"
+          />
         </div>
 
         {/* Date */}
@@ -270,6 +282,12 @@ export function ContributionModal({
                 </span>
               </div>
             )}
+            <div className="flex items-center justify-between gap-sm">
+              <span className="font-label text-label-sm text-on-surface-muted">Flow</span>
+              <span className="font-label text-label-md font-semibold text-on-surface text-right whitespace-normal break-words [overflow-wrap:anywhere]">
+                {flowSummary}
+              </span>
+            </div>
           </div>
         )}
 

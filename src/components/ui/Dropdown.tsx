@@ -27,7 +27,7 @@ function viewportMetrics() {
   };
 }
 
-function useAnchoredPosition({
+export function useAnchoredPosition({
   open,
   anchorRef,
   panelRef,
@@ -98,7 +98,7 @@ function useAnchoredPosition({
   return pos;
 }
 
-function useDismiss({
+export function useDismiss({
   open,
   anchorRef,
   panelRef,
