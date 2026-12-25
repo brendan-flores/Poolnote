@@ -107,6 +107,8 @@ poolnote
 │   │   └── outing
 │   │       ├── TicketMasthead.tsx       # Sculpted Midnight Slate header (adminpubliccompact)
 │   │       ├── TripCostCard.tsx         # Proportional CobaltIndigo cost bar card
+│   │       ├── FundLocationsCard.tsx   # Donut of pooled contributions by destination
+│   │       ├── AccountCombobox.tsx     # Searchable bank/e-wallet/custom account picker
 │   │       ├── MemberStandingsTable.tsx # Strict one-liner 5-col table + inline addedit
 │   │       ├── SettlementsTable.tsx     # Collapsible one-liner Direct + Pot Refund table
 │   │       ├── LedgerView.tsx           # Search, filters, date groups, expandable split table
@@ -159,10 +161,10 @@ Cool, architectural, modern mineralslate palette—deliberately avoiding warm sa
  `--table-alt`  Pale Ice  `#F8FAFC`  —  Alternating table rows & expanded drawers 
  `--well`  Glacier Gray  `#E4EAF2`  Dashed `#B9C4D4`  Tab switcher tracks, metric wells, dashed receipt rules 
  `--brand`  Midnight Slate  `#112233`  Subtle border `rgba(255,255,255,0.14)`  Sculpted mastheads, primary buttons, brand container 
- `--pot`  Steel Cobalt  `#1E5C8A`  Tint `#E6EFF7`  Active links, active filter pills, Pot bar segment, focus rings 
- `--oop`  Storm Indigo  `#4A5A8E` (dotbar)  `#364473` (text)  Tint `#ECEFF7`  Out-of-Pocket indicator dots, bar segment, helper text 
+ `--pot`  Steel Cobalt  `#1E5C8A`  Tint `#E6EFF7`  Active links, active filter pills, Pot pie chart slice, focus rings 
+ `--oop`  Storm Indigo  `#4A5A8E` (dotbar)  `#364473` (text)  Tint `#ECEFF7`  Out-of-Pocket indicator dots & helper text (e.g. ExpenseModal); Total Trip Cost pie chart Out-of-Pocket slice/dot uses `#8C3048` per locked Stitch prototype 
  `--positive`  Deep Eucalyptus  `#166858`  Tint `#E2F0EC`  Contributions, positive net standing (`Refund`), balanced splits 
- `--owes`  Slate Berry  `#8C3048`  Tint `#F7E8EC`  Negative net standing (`Owes`), direct-transfer rows 
+ `--owes`  Slate Berry  `#8C3048`  Tint `#F7E8EC`  Negative net standing (`Owes`), direct-transfer rows; also Total Trip Cost pie chart Out-of-Pocket slice/dot (Stitch prototype) 
  `--destructive`  Crimson Rose  `#B42336`  Tint `#FDECEE`  Delete actions (menusconfirmations) & validation errors 
  `--ink`  Slate Ink  `#121C26`  —  Primary headings, body, numeric amounts 
  `--muted`  Cool Pewter  `#526070`  Placeholder `#788696`  Secondary labels, table headers, helper text 
@@ -203,7 +205,7 @@ Applied to Members & Standings, Suggested Settlements, Unified Ledger, and Expan
  Every row sits strictly on ONE horizontal line (`whitespace-nowrap`, `align-middle`, fixed `44px` height for primary rows, `34px` for mini split rows, `34px` column header row in `#F4F7FA`).
  Alternating row backgrounds (`#FFFFFF`  `#F8FAFC`) with crisp `1px solid #E6ECF2` horizontal dividers; `1px dashed #B9C4D4` separates `Direct` transfers from `Pot` refunds and summary footers where receipt emphasis helps.
  Left-align text columns; right-align numeric currency columns (`tabular-nums`).
- Truncate long entry or member names with `truncate`  ellipsis (`…`) rather than wrapping.
+ Most tables truncate long entry or member names with `truncate`  ellipsis (`…`) rather than wrapping; the Unified Ledger `ENTRY`/`SOURCE`/`TYPE` cells are the exception and wrap so payment methods and destinations stay readable.
  Compact whole-unit formatting in dense mobile tables In the 5-column mobile Members table (`MEMBER  IN  OUT  SHARE  NET`), strip `.00` for whole units (e.g., `₱3,000`, `+₱2,500`) so all columns fit cleanly across `~358px`; keep full decimals if fractional (e.g., `₱333.34`) and always show full decimals on hero totals, Total Trip Cost, Suggested Settlements, and expanded detail rows. Wrap tables in `overflow-x-auto` (with sticky left `MEMBER` column on mobile) as a safety valve for long names or large numbers.
  Inline semantic dots (`6px` circle) inside `inline-flex items-center gap-1.5 whitespace-nowrap`
    `#1E5C8A` = From Pot
@@ -232,7 +234,7 @@ Applied to Members & Standings, Suggested Settlements, Unified Ledger, and Expan
  `login`  Public  Supports `tab=signup` or `tab=forgot`. Redirects authenticated users to `dashboard`. Sign in Google OAuth + EmailPassword. Create account Google OAuth + Full name, Email, Password (min 8 chars), Confirm password. Forgot password Email input calling `resetPasswordForEmail`. Zero-login viewer info card at bottom (`s…`). 
  `authcallback`  Public  Exchanges Supabase OAuthemailrecovery `code` for session cookies via `exchangeCodeForSession`, validating `next` is a safe relative path (default `dashboard`) to prevent open redirects. 
  `authupdate-password`  Session (from recovery link)  Form to set a new password (`supabase.auth.updateUser({ password })`), then redirects to `dashboard`. 
- `dashboard`  Protected (redirect to `login`)  Compact Midnight Slate header (`PoolnoteLogo`, account avatar menu with email + Sign Out). `My Outings` + `+ New outing`, `Active (N)`  `Archived (N)` tabs, search input, outing card grid (Pot Remaining, Total Trip Cost, optional `Settled` badge, `s…` + Copy, `Open →`, `⋯` menu for Edit  Archive or Unarchive  Delete). Archive helper link at bottom of Active view. 
+ `dashboard`  Protected (redirect to `login`)  Compact Midnight Slate header (`PoolnoteLogo`, account avatar menu with email + Sign Out). `My Activities` + `+ New outing`, `Active (N)`  `Archived (N)` tabs, search input, outing card grid (Pot Remaining, Total Trip Cost, optional `Settled` badge, `s…` + Copy, `Open →`, `⋯` menu for Edit  Archive or Unarchive  Delete). Archive helper link at bottom of Active view. 
  `outings[id]`  Protected + Owner Check (non-owner or missing ID - `notFound()`)  Full organizer workspace. Masthead share strip (`Copy`, `Preview` - `s[token]` in new tab), overflow menu (`Edit Outing`, `Regenerate Share Link`, `ArchiveUnarchive`, `Delete Outing`), inline member addrenamedelete, contributions CRUD, hybrid expenses CRUD, live standings & settlements, searchablefilterable ledger. 
  `s[token]`  Public (No Login)  Fetches strictly via `get_public_outing_by_token(token)` using anonymous Supabase client. Renders `PublicOutingView` with zero mutation buttons or server action imports. Tapping a member row in Standings switches to `Ledger` tab filtered to that member (mobile) or applies member filter in-place (desktop). Manual `Refresh` button re-fetches fresh data via `router.refresh()`. `generateMetadata` sets Open Graph tags (`title` `Outing Title — Poolnote`, `description` generic safe summary e.g. `Live shared outing tracker · View-only link`). 
  `s[invalid]`  Public  Friendly `not-found.tsx` screen `Outing link not found or expired` with explanation that the organizer may have regenerated or deleted it, plus link back to ``. 
@@ -276,7 +278,8 @@ Create `supabasemigrations0001_initial_schema.sql`. Use `extensions.gen_random_b
     `outing_id uuid not null references public.outings(id) on delete cascade`
     `member_id uuid not null`
     `amount_cents bigint not null check (amount_cents  0)`
-    `payment_method text not null default 'Cash' check (payment_method in ('GCash','Maya','Cash','Bank Transfer','Other'))`
+    `payment_method text not null check (char_length(btrim(payment_method)) between 1 and 80)` (legacy 5-value enum relaxed by `0005_add_contribution_destination.sql`)
+    `destination text check (destination is null or char_length(btrim(destination)) between 1 and 80)`
     `note text check (note is null or char_length(note) = 200)`
     `contributed_at date not null default current_date`
     `created_at timestamptz not null default now()`
@@ -448,9 +451,9 @@ For every outing snapshot
    Member dropdown (with current standing helper line e.g., `In ₱2,000.00 · Share ₱2,200.00 · Owes ₱200.00` or green `Refund ₱500.00`  `Settled`).
    Conditional `Fill owed (₱X.XX)` action shown only when the selected member has `netBalanceCents  0`.
    Hero amount input (`inputMode=decimal`, currency symbol prefix).
-   One-tap payment method chips `GCash`, `Maya`, `Cash`, `Bank` (`value 'Bank Transfer'`), `Other` — styled to sit comfortably on one row at `390px`.
+   `AccountCombobox` payment method (`src/lib/account-catalog.ts` searchable Philippine account catalog with custom `Use "…"` fallback; `Bank Transfer` displays as `Bank` in summaries) and required `Destination` `AccountCombobox` (`Where funds are held`).
    Date input (default today local `YYYY-MM-DD`) and optional Note.
-   Live Impact Preview Strip showing `Pot cash after save ₱A → ₱B` and updated member standing (`Settled`, `Refund ₱X`, or `Owes ₱X`). In Edit mode, subtract the previous contribution's amount from the baseline before adding the edited amount.
+   Live Impact Preview Strip showing `Pot cash after save ₱A → ₱B`, updated member standing (`Settled`, `Refund ₱X`, or `Owes ₱X`), and flow summary (`Via GCash → Held in BPI` or `Via GCash` when destination is empty). In Edit mode, subtract the previous contribution's amount from the baseline before adding the edited amount.
  AddEdit Expense (`ExpenseModal`)
    Requires = 1 member in the outing; if empty, show friendly prompt directing user to add a member first.
    Hero amount input (`inputMode=decimal`), Title, Category select, Date input.
@@ -461,14 +464,14 @@ For every outing snapshot
      `Custom` — compact single-line rows with `inputMode=decimal` numeric input per member + `Split evenly` helper button + live Validation Summary Bar (`#E2F0EC` green check when remaining `=== 0`; `#F7E8EC` Berry warning showing `₱X.XX left` or `Over by ₱X.XX` when `!== 0`). Disables `Save Expense` until remaining `=== 0`.
    Optional Note field. Saves atomically via `save_expense_with_splits`.
  Unified Ledger (`LedgerView`)
-   Search (case-insensitive across title, member name, payment method, category, note).
+   Search (case-insensitive across title, member name, payment method, contribution destination/bank, category, note; placeholder `Search entries or banks...`).
    Member filter dropdown (`All members` or specific member — matches contributions by that member, expenses paid out-of-pocket by that member, or expenses where that member has a split share).
    Type pills (`All (N)`, `Expenses (N)`, `In (N)` — or `Contributions (N)` on desktop).
    Single-line micro summary showing filtered count, filtered `in`, and filtered `spent`.
-   Date-grouped subheaders (`SUN, DEC 20, 2026`), strict 1-line `44px` rows (`ENTRY  SOURCE  AMOUNT + chevron` on mobile; `Date  Entry  SourceMethod  Split  Amount  Actions` on desktop).
+   Date-grouped subheaders (`SUN, DEC 20, 2026`), `44px`-min rows with wrapping `ENTRY`/`SOURCE`/`TYPE` cells (`ENTRY  SOURCE  AMOUNT + chevron` on mobile `26/21/25/28%`; `Date  Entry  Source  Type  Split  Amount  Actions` on desktop). Contribution `SOURCE` renders a compact two-line stack (`GCash` over `→ BPI`).
    Tap row to expand flush `#F8FAFC` detail drawer
      For Expense categorysplit metadata, optional note, crisp 2-column `MEMBER  SHARE` mini table (`34px` single-line rows), dashed receipt divider with `Split sum`, and (admin only) `Edit`  `Delete` text buttons.
-     For Contribution method, date, optional note, and (admin only) `Edit`  `Delete` text buttons.
+     For Contribution a bordered detail card (`Payment method (How it was sent)`, `Destination (Held in)` with `Unspecified` fallback, `Date`, `Note`), dashed footer flow summary (`Via GCash → Held in BPI`), and (admin mobile drawer) `Edit`  `Delete` text buttons.
  Clipboard Copy Use `navigator.clipboard.writeText(url)` with a silent textarea fallback for restricted chat-app WebViews, plus `sonner` toast feedback (`Share link copied`).
  Empty States Clean, concise guidance (no giant cartoon illustrations)
    Empty Dashboard `No outings yet` + `+ New outing` button.
@@ -527,5 +530,5 @@ Build sequentially and verify `npx tsc --noEmit` after each phase (plus `npm tes
 2. Phase 2 — Schema & Types Write `supabasemigrations0001_initial_schema.sql` and `srctypesdatabase.ts`.
 3. Phase 3 — Pure Logic & Tests Implement `srclibcurrency.ts`, `srclibdates.ts`, `srclibavatars.ts`, `srclibvalidation.ts`, `srclibledger.ts`, and `testsledger.test.ts`. Run `npm test`.
 4. Phase 4 — Public Entry, Auth & Dashboard Build ``, `login`, `authcallback`, `authupdate-password`, `dashboard`, and `OutingFormModal`.
-5. Phase 5 — Admin Outing Workspace Build `outings[id]` with `TicketMasthead`, `TripCostCard`, `MemberStandingsTable`, `SettlementsTable`, `LedgerView`, `ContributionModal`, `ExpenseModal`, and `OutingSettingsModal` (mobile Sheet + tabs, desktop Dialog + 2-column).
+5. Phase 5 — Admin Outing Workspace Build `outings[id]` with `TicketMasthead`, `TripCostCard`, `FundLocationsCard`, `AccountCombobox`, `MemberStandingsTable`, `SettlementsTable`, `LedgerView`, `ContributionModal`, `ExpenseModal`, and `OutingSettingsModal` (mobile Sheet + tabs, desktop Dialog + 2-column).
 6. Phase 6 — Public Read-Only View & Final Audit Build `s[token]` + `not-found.tsx` + `generateMetadata`. Audit for zero mutation imports in `s[token]`. Run `npx tsc --noEmit`, `npm test`, `npm run lint`, and `npm run build`, then report exact results plus the manual Supabase setup checklist (run migration SQL, enable Google OAuth & configure callback URL `SITE_URLauthcallback`, fill `.env.local`, deploy to Vercel).
