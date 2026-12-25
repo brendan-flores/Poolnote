@@ -124,6 +124,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       background-image: radial-gradient(rgba(215, 230, 245, 0.12) 1px, transparent 1px);
       background-size: 16px 16px;
     }
+    .ledger-sticky-th {
+      box-shadow: inset 0 -1px 0 #E6ECF2;
+    }
+    .ledger-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .ledger-scroll::-webkit-scrollbar-thumb {
+      background: #C5CFDC;
+      border-radius: 9999px;
+    }
   </style>
 </head>
 <body class="bg-canvas text-on-surface font-body antialiased">
@@ -138,9 +148,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <span class="font-label text-label-sm">View-only</span>
         </span>
 
-        <!-- Tiny split-ticket mark + tracked POOLNOTE label -->
         <div class="inline-flex items-center gap-xs">
-          <svg width="16" height="14" viewBox="0 0 16 14" fill="none" aria-hidden="true" class="text-masthead-muted/80 shrink-0">
+          <svg width="16" height="14" viewBox="0 0 16 14" fill="none" class="text-masthead-muted/80 shrink-0">
             <rect x="1" y="1" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"></rect>
             <rect x="5" y="6" width="10" height="7" rx="1.5" fill="#112233" stroke="currentColor" stroke-width="1.4"></rect>
             <circle cx="10" cy="6" r="1" fill="currentColor"></circle>
@@ -174,8 +183,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <!-- Row 3: Integrated Hero Balance -->
       <div class="pt-xs">
         <div class="flex items-center justify-between gap-sm mb-xs">
-          <span data-design-text-token="label-md" class="font-label text-label-md text-masthead-muted/75">Pot Cash Remaining</span>
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-masthead-muted/65">Cash in hand</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-masthead-muted/75">Fund Remaining</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-masthead-muted/65">Current balance</span>
         </div>
         <p data-design-text-token="display-lg" class="font-display text-display-lg text-white tabular-nums mb-md">₱5,500.00</p>
 
@@ -185,7 +194,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <p class="font-body text-body-md font-semibold text-on-primary tabular-nums">₱14,000.00</p>
           </div>
           <div class="pl-md">
-            <p data-design-text-token="label-sm" class="font-label text-label-sm text-masthead-muted/70 mb-xs">Spent from Pot</p>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-masthead-muted/70 mb-xs">Paid from Fund</p>
             <p class="font-body text-body-md font-semibold text-on-primary tabular-nums">₱8,500.00</p>
           </div>
         </div>
@@ -194,12 +203,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
     <!-- 2. Pill-Docked Navigation Switcher -->
     <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="px-lg pt-lg">
-      <div role="tablist" aria-label="Outing sections" class="grid grid-cols-2 bg-surface-subtle rounded-xl p-xs">
+      <div role="tablist" aria-label="Outing sections" class="grid grid-cols-3 bg-surface-subtle rounded-xl p-xs">
         <button role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" tabindex="0" class="py-sm text-center rounded-md bg-surface text-primary font-body text-body-sm font-semibold cool-pill-shadow transition-all duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span class="font-body text-body-sm font-semibold">Overview</span>
         </button>
         <button role="tab" id="tab-ledger" aria-selected="false" aria-controls="panel-ledger" tabindex="-1" class="py-sm text-center rounded-md text-on-surface-muted font-body text-body-sm hover:text-on-surface transition-all duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          <span data-design-text-token="body-sm" class="font-body text-body-sm">Ledger <span class="tabular-nums text-label-md text-on-surface-muted ml-xs">9</span></span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Ledger <span class="tabular-nums text-label-md text-on-surface-muted">11</span></span>
+        </button>
+        <button role="tab" id="tab-coverages" aria-selected="false" aria-controls="panel-coverages" tabindex="-1" class="py-sm text-center rounded-md text-on-surface-muted font-body text-body-sm hover:text-on-surface transition-all duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm">Coverages <span class="tabular-nums text-label-md text-on-surface-muted">2</span></span>
         </button>
       </div>
     </div>
@@ -215,20 +227,108 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <p data-design-text-token="headline-md" class="font-body text-headline-md text-on-surface tabular-nums">₱12,500.00</p>
           </div>
 
-          <!-- 2-segment proportional pill bar: 68% Steel Cobalt (Pot), 32% Storm Indigo (Out-of-Pocket) -->
-          <div class="w-full h-2 rounded-full overflow-hidden flex bg-surface-subtle gap-0.5" role="img" aria-label="68 percent from pot, 32 percent out of pocket">
-            <div class="bg-accent h-full rounded-l-full" style="width: 68%;"></div>
-            <div class="bg-pot-accent h-full rounded-r-full" style="width: 32%;"></div>
+          <!-- Pie Chart (Left) + Stacked Legend (Right) -->
+          <div class="flex items-center gap-lg pt-xs">
+            <svg viewBox="0 0 100 100" class="w-20 h-20 shrink-0" role="img" aria-label="Expense split pie chart: 68% From Fund (₱8,500) and 32% Out-of-Pocket (₱4,000)">
+              <!-- From Fund: 68% (244.8° clockwise from 12 o'clock) -->
+              <path d="M 50 50 L 50 4 A 46 46 0 1 1 8.38 69.59 Z" fill="#1E5C8A" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path>
+              <!-- Out-of-Pocket: 32% (115.2° closing back to 12 o'clock) -->
+              <path d="M 50 50 L 8.38 69.59 A 46 46 0 0 1 50 4 Z" fill="#8C3048" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path>
+            </svg>
+
+            <div class="flex-1 min-w-0 flex flex-col gap-sm">
+              <div class="flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted truncate">From Fund</span>
+                </div>
+                <div class="flex items-baseline gap-xs shrink-0 tabular-nums">
+                  <span class="font-body text-body-sm font-semibold text-on-surface">₱8,500</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">68%</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-warning shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted truncate">Out-of-Pocket</span>
+                </div>
+                <div class="flex items-baseline gap-xs shrink-0 tabular-nums">
+                  <span class="font-body text-body-sm font-semibold text-on-surface">₱4,000</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">32%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3b. Fund Locations Card -->
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-surface border border-outline rounded-xl p-md flex flex-col gap-sm cool-card-shadow">
+          <div class="flex items-baseline justify-between gap-sm whitespace-nowrap">
+            <div class="flex items-baseline gap-xs min-w-0">
+              <h2 data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Fund Locations</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Total pooled</span>
+            </div>
+            <p data-design-text-token="headline-md" class="font-body text-headline-md text-on-surface tabular-nums">₱14,000.00</p>
           </div>
 
-          <div class="flex items-center justify-between gap-sm whitespace-nowrap">
-            <div class="flex items-center gap-xs">
-              <span class="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">Pot ₱8,500</span>
-            </div>
-            <div class="flex items-center gap-xs">
-              <span class="w-2 h-2 rounded-full bg-pot-accent shrink-0" aria-hidden="true"></span>
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-pot-accent-text tabular-nums">Out-of-Pocket ₱4,000</span>
+          <!-- Donut Chart (Left) + Stacked Legend (Right) -->
+          <div class="flex items-center gap-lg pt-xs">
+            <svg viewBox="0 0 100 100" class="w-20 h-20 shrink-0" role="img" aria-label="Fund locations donut chart: BPI 50% (₱7,000), GCash 32% (₱4,500), Maya 11% (₱1,500), and Cash 7% (₱1,000)">
+              <!-- BPI: 50% (180° clockwise from 12 o'clock) -->
+              <path d="M 50 4 A 46 46 0 0 1 50 96 L 50 75 A 25 25 0 0 0 50 25 Z" fill="#1E5C8A" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path>
+              <!-- GCash: 32% (115.2° from 6 o'clock to 295.2°) -->
+              <path d="M 50 96 A 46 46 0 0 1 8.38 30.41 L 27.38 39.36 A 25 25 0 0 0 50 75 Z" fill="#4A5A8E" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path>
+              <!-- Maya: 11% (39.6° from 295.2° to 334.8°) -->
+              <path d="M 8.38 30.41 A 46 46 0 0 1 30.41 8.38 L 39.36 27.38 A 25 25 0 0 0 27.38 39.36 Z" fill="#166858" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path>
+              <!-- Cash: 7% (25.2° closing back to 12 o'clock) -->
+              <path d="M 30.41 8.38 A 46 46 0 0 1 50 4 L 50 25 A 25 25 0 0 0 39.36 27.38 Z" fill="#788696" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path>
+            </svg>
+
+            <div class="flex-1 min-w-0 flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-accent shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted truncate">BPI · Gab</span>
+                </div>
+                <div class="flex items-baseline gap-xs shrink-0 tabular-nums">
+                  <span class="font-body text-body-sm font-semibold text-on-surface">₱7,000</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted w-7 text-right">50%</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-pot-accent shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted truncate">GCash · Kevin</span>
+                </div>
+                <div class="flex items-baseline gap-xs shrink-0 tabular-nums">
+                  <span class="font-body text-body-sm font-semibold text-on-surface">₱4,500</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted w-7 text-right">32%</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-positive shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted truncate">Maya · Paolo</span>
+                </div>
+                <div class="flex items-baseline gap-xs shrink-0 tabular-nums">
+                  <span class="font-body text-body-sm font-semibold text-on-surface">₱1,500</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted w-7 text-right">11%</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-sm whitespace-nowrap">
+                <div class="flex items-center gap-xs min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-placeholder shrink-0" aria-hidden="true"></span>
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted truncate">Cash · Marco</span>
+                </div>
+                <div class="flex items-baseline gap-xs shrink-0 tabular-nums">
+                  <span class="font-body text-body-sm font-semibold text-on-surface">₱1,000</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted w-7 text-right">7%</span>
+                </div>
+              </div>
             </div>
           </div>
         </article>
@@ -237,7 +337,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <section class="flex flex-col gap-sm" aria-labelledby="members-heading">
           <div class="flex items-center justify-between gap-sm">
             <h2 id="members-heading" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Members &amp; Standings</h2>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Tap to filter</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Read-only</span>
           </div>
 
           <!-- Strictly Single-Line 5-Column Data Table Card -->
@@ -245,11 +345,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <table class="w-full border-collapse table-fixed">
               <thead>
                 <tr class="bg-table-header border-b border-table-divider h-9">
-                  <th scope="col" class="pl-md pr-xs text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[28%]">MEMBER</th>
-                  <th scope="col" class="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">IN</th>
-                  <th scope="col" class="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">OUT</th>
-                  <th scope="col" class="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[18%]">SHARE</th>
-                  <th scope="col" class="pl-xs pr-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[20%]">NET</th>
+                  <th scope="col" class="pl-3 pr-1.5 text-left font-label text-[12px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[26%]">MEMBER</th>
+                  <th scope="col" class="px-1.5 text-right font-label text-[12px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[18%]">FUND IN</th>
+                  <th scope="col" class="px-1.5 text-right font-label text-[12px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[22%]">SELF-PAID</th>
+                  <th scope="col" class="px-1.5 text-right font-label text-[12px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[15%]">BILL</th>
+                  <th scope="col" class="pl-1.5 pr-3 text-right font-label text-[12px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[19%]">NET BAL</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-table-divider">
@@ -327,7 +427,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <!-- Quiet compact footer strip inside bottom of table card -->
             <div class="bg-table-row-alt border-t border-table-divider px-md py-sm">
-              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">Net = (In + Out) − Share · Read-only view</p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">Net Bal = (Fund In + Self-Paid) − Bill · Read-only view</p>
             </div>
           </div>
         </section>
@@ -335,7 +435,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <!-- 5. Collapsible "Suggested Settlements" — ORGANIZED ONE-LINER TABLE -->
         <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
           <button id="settlements-toggle" type="button" aria-expanded="true" aria-controls="settlements-body" class="w-full px-lg py-md flex items-center justify-between gap-sm text-left hover:bg-surface-subtle/50 transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
-            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Suggested Settlements</h2>
+            <div>
+              <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Suggested Settlements</h2>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted mt-0.5 tabular-nums">If the outing ended now · ₱5,500.00 left in fund</p>
+            </div>
             <i id="settlements-chevron" data-lucide="chevron-up" class="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true"></i>
           </button>
 
@@ -372,18 +475,18 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                   </td>
                 </tr>
 
-                <!-- Pot Refund rows -->
+                <!-- Fund Refund rows -->
                 <tr class="h-11 bg-surface border-b border-table-divider">
                   <td class="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
                     <span class="inline-flex items-center gap-xs">
-                      <span>Pot</span>
+                      <span>Fund</span>
                       <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
                       <span class="sr-only">to</span>
                       <span>Carla</span>
                     </span>
                   </td>
                   <td class="px-sm whitespace-nowrap">
-                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium">Refund</span>
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium whitespace-nowrap">From fund</span>
                   </td>
                   <td class="pl-sm pr-lg text-right font-body text-body-sm font-semibold text-on-surface tabular-nums whitespace-nowrap">₱2,300.00</td>
                 </tr>
@@ -391,14 +494,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <tr class="h-11 bg-table-row-alt border-b border-table-divider">
                   <td class="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
                     <span class="inline-flex items-center gap-xs">
-                      <span>Pot</span>
+                      <span>Fund</span>
                       <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
                       <span class="sr-only">to</span>
                       <span>Kevin</span>
                     </span>
                   </td>
                   <td class="px-sm whitespace-nowrap">
-                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium">Refund</span>
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium whitespace-nowrap">From fund</span>
                   </td>
                   <td class="pl-sm pr-lg text-right font-body text-body-sm font-semibold text-on-surface tabular-nums whitespace-nowrap">₱2,300.00</td>
                 </tr>
@@ -406,14 +509,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <tr class="h-11 bg-surface border-b border-table-divider">
                   <td class="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
                     <span class="inline-flex items-center gap-xs">
-                      <span>Pot</span>
+                      <span>Fund</span>
                       <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
                       <span class="sr-only">to</span>
                       <span>Bea</span>
                     </span>
                   </td>
                   <td class="px-sm whitespace-nowrap">
-                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium">Refund</span>
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium whitespace-nowrap">From fund</span>
                   </td>
                   <td class="pl-sm pr-lg text-right font-body text-body-sm font-semibold text-on-surface tabular-nums whitespace-nowrap">₱500.00</td>
                 </tr>
@@ -421,14 +524,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <tr class="h-11 bg-table-row-alt">
                   <td class="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
                     <span class="inline-flex items-center gap-xs">
-                      <span>Pot</span>
+                      <span>Fund</span>
                       <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
                       <span class="sr-only">to</span>
                       <span>Marco</span>
                     </span>
                   </td>
                   <td class="px-sm whitespace-nowrap">
-                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium">Refund</span>
+                    <span class="inline-flex items-center px-sm py-xs rounded-md bg-positive-container text-positive font-label text-label-md font-medium whitespace-nowrap">From fund</span>
                   </td>
                   <td class="pl-sm pr-lg text-right font-body text-body-sm font-semibold text-on-surface tabular-nums whitespace-nowrap">₱400.00</td>
                 </tr>
@@ -437,7 +540,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <!-- Compact footer strip -->
             <div class="bg-table-header border-t border-table-divider px-lg py-sm flex items-center justify-between gap-sm whitespace-nowrap">
-              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Pot refunds total</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Total from fund</span>
               <span class="font-label text-label-md font-semibold text-on-surface tabular-nums">₱5,500.00</span>
             </div>
           </div>
@@ -445,9 +548,271 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
       </div>
 
-      <!-- Ledger Tab Panel (hidden by default) -->
-      <div role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger" tabindex="0" hidden class="bg-surface border border-outline rounded-xl p-lg text-center cool-card-shadow">
-        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">9 recorded transactions (read-only).</p>
+      <!-- Ledger Tab Panel (hidden by default, full read-only Ledger) -->
+      <div role="tabpanel" id="panel-ledger" aria-labelledby="tab-ledger" tabindex="0" hidden class="flex flex-col gap-md">
+        <!-- Compact Search & Filter Toolbar -->
+        <section class="flex flex-col gap-sm" aria-label="Search and filter ledger entries">
+          <div class="flex items-center gap-sm">
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative flex-1 min-w-0 block">
+              <span data-design-text-token="label-md" class="sr-only font-label text-label-md">Search entries</span>
+              <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-on-surface-muted">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </span>
+              <input id="ledger-search" type="search" placeholder="Search entries, holders, banks..." class="w-full h-10 pl-9 pr-3 rounded-lg bg-surface border border-input-border text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+            </label>
+
+            <button id="member-filter-btn" type="button" class="inline-flex items-center justify-center gap-xs h-10 px-3 rounded-lg bg-surface border border-input-border text-on-surface font-label text-label-md hover:bg-surface-subtle transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0 whitespace-nowrap">
+              <span data-design-text-token="label-md" class="font-label text-label-md">All members</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-on-surface-muted" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div id="filter-pills" class="flex items-center gap-1.5">
+            <button type="button" data-filter="all" aria-pressed="true" class="inline-flex items-center h-8 px-2.5 rounded-full bg-accent-container text-accent font-body text-[12px] font-medium shrink-0 whitespace-nowrap tabular-nums transition-colors">
+              All (11)
+            </button>
+            <button type="button" data-filter="expense" aria-pressed="false" class="inline-flex items-center h-8 px-2.5 rounded-full bg-surface border border-outline text-on-surface-muted hover:text-on-surface font-body text-[12px] font-medium shrink-0 whitespace-nowrap tabular-nums transition-colors">
+              Expenses (4)
+            </button>
+            <button type="button" data-filter="in" aria-pressed="false" class="inline-flex items-center h-8 px-2.5 rounded-full bg-surface border border-outline text-on-surface-muted hover:text-on-surface font-body text-[12px] font-medium shrink-0 whitespace-nowrap tabular-nums transition-colors">
+              In (5)
+            </button>
+            <button type="button" data-filter="covered" aria-pressed="false" class="inline-flex items-center h-8 px-2.5 rounded-full bg-surface border border-outline text-on-surface-muted hover:text-on-surface font-body text-[12px] font-medium shrink-0 whitespace-nowrap tabular-nums transition-colors">
+              Covered (2)
+            </button>
+          </div>
+
+          <p class="font-body text-[12px] font-normal text-on-surface-muted tabular-nums whitespace-nowrap truncate">
+            11 entries · ₱15,500 in · ₱12,500 spent · Read-only
+          </p>
+        </section>
+
+        <!-- Scrollable Read-Only Ledger Table Card -->
+        <div class="bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
+          <div class="max-h-[492px] overflow-y-auto overflow-x-hidden ledger-scroll">
+            <table class="w-full border-collapse table-fixed">
+              <thead>
+                <tr class="h-9 bg-table-header">
+                  <th scope="col" class="sticky top-0 z-10 bg-table-header ledger-sticky-th pl-3 pr-1.5 text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[26%]">ENTRY</th>
+                  <th scope="col" class="sticky top-0 z-10 bg-table-header ledger-sticky-th px-1.5 text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[21%]">SOURCE</th>
+                  <th scope="col" class="sticky top-0 z-10 bg-table-header ledger-sticky-th px-1.5 text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[25%]">TYPE</th>
+                  <th scope="col" class="sticky top-0 z-10 bg-table-header ledger-sticky-th pl-1.5 pr-3 text-right font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap w-[28%]">AMOUNT</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-date-group="dec20" class="bg-canvas border-b border-table-divider h-7">
+                  <th colspan="4" scope="colgroup" class="px-3 text-left font-mono text-[12px] font-medium text-on-surface-muted uppercase whitespace-nowrap">SUN, DEC 20, 2026</th>
+                </tr>
+
+                <tr data-ledger-row data-category="expense" data-date-group="dec20" class="bg-surface border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Seafood Dinner</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Kevin</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Out-of-Pocket</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-0.5">
+                      <span class="font-body text-[13px] font-medium text-on-surface tabular-nums">−₱2,000.00</span>
+                      <button id="seafood-toggle" type="button" aria-expanded="false" aria-controls="seafood-drawer" aria-label="Expand Seafood Dinner details" class="inline-flex items-center justify-center w-4 h-4 rounded-sm text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface shrink-0">
+                        <i id="seafood-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr id="seafood-drawer" data-date-group="dec20" hidden class="bg-table-row-alt border-b border-table-divider">
+                  <td colspan="4" class="p-3">
+                    <div class="flex flex-col gap-2.5">
+                      <p class="font-body text-[12px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Food &amp; Drinks · Out-of-Pocket · Custom (5)</p>
+                      <div class="rounded-lg bg-surface border border-table-divider overflow-hidden">
+                        <table class="w-full border-collapse">
+                          <thead>
+                            <tr class="bg-table-header border-b border-table-divider h-8">
+                              <th scope="col" class="px-3 text-left font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap">MEMBER</th>
+                              <th scope="col" class="px-3 text-right font-body text-[11px] font-medium uppercase tracking-wide text-on-surface-muted whitespace-nowrap">SHARE</th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-table-divider">
+                            <tr class="h-9 bg-surface"><td class="px-3 font-body text-[13px] text-on-surface whitespace-normal break-words">Carla</td><td class="px-3 text-right font-body text-[13px] text-on-surface tabular-nums whitespace-nowrap">₱300.00</td></tr>
+                            <tr class="h-9 bg-table-row-alt"><td class="px-3 font-body text-[13px] text-on-surface whitespace-normal break-words">Kevin</td><td class="px-3 text-right font-body text-[13px] text-on-surface tabular-nums whitespace-nowrap">₱500.00</td></tr>
+                            <tr class="h-9 bg-surface"><td class="px-3 font-body text-[13px] text-on-surface whitespace-normal break-words">Bea</td><td class="px-3 text-right font-body text-[13px] text-on-surface tabular-nums whitespace-nowrap">₱300.00</td></tr>
+                            <tr class="h-9 bg-table-row-alt"><td class="px-3 font-body text-[13px] text-on-surface whitespace-normal break-words">Marco</td><td class="px-3 text-right font-body text-[13px] text-on-surface tabular-nums whitespace-nowrap">₱400.00</td></tr>
+                            <tr class="h-9 bg-surface"><td class="px-3 font-body text-[13px] text-on-surface whitespace-normal break-words">Paolo</td><td class="px-3 text-right font-body text-[13px] text-on-surface tabular-nums whitespace-nowrap">₱500.00</td></tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <div class="border-t border-dashed border-divider pt-2.5 flex items-center justify-between gap-2">
+                        <span class="font-body text-[12px] text-on-surface-muted tabular-nums whitespace-normal break-words">Split sum: ₱2,000.00</span>
+                        <span class="font-body text-[11px] text-on-surface-muted">Read-only</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-ledger-row data-category="expense" data-date-group="dec20" class="bg-table-row-alt border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Sardine Run</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Fund</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Fund</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right font-body text-[13px] font-medium text-on-surface tabular-nums whitespace-nowrap">−₱2,000.00</td>
+                </tr>
+
+                <tr data-ledger-row data-category="covered" data-date-group="dec20" class="bg-surface border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Kevin for Bea</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">GCash</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Coverage</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right font-body text-[13px] font-medium text-positive tabular-nums whitespace-nowrap">+₱1,000.00</td>
+                </tr>
+
+                <tr data-date-group="dec19" class="bg-canvas border-b border-table-divider h-7">
+                  <th colspan="4" scope="colgroup" class="px-3 text-left font-mono text-[12px] font-medium text-on-surface-muted uppercase whitespace-nowrap">SAT, DEC 19, 2026</th>
+                </tr>
+
+                <tr data-ledger-row data-category="expense" data-date-group="dec19" class="bg-surface border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Beachfront Resort</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Fund</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Fund</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right font-body text-[13px] font-medium text-on-surface tabular-nums whitespace-nowrap">−₱6,500.00</td>
+                </tr>
+
+                <tr data-ledger-row data-category="expense" data-date-group="dec19" class="bg-table-row-alt border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Van Rental</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Carla</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Out-of-Pocket</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right font-body text-[13px] font-medium text-on-surface tabular-nums whitespace-nowrap">−₱2,000.00</td>
+                </tr>
+
+                <tr data-ledger-row data-category="in" data-date-group="dec19" class="bg-surface border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Paolo</td>
+                  <td class="px-1.5 py-2.5 align-middle leading-snug">
+                    <div class="font-body text-[11px] font-medium text-on-surface whitespace-normal break-words leading-snug">Maya</div>
+                    <div class="font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">→ Gab · BPI</div>
+                  </td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Contribution</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right whitespace-nowrap">
+                    <div class="inline-flex items-center justify-end gap-0.5">
+                      <span class="font-body text-[13px] font-medium text-positive tabular-nums">+₱2,000.00</span>
+                      <button id="paolo-toggle" type="button" aria-expanded="true" aria-controls="paolo-drawer" aria-label="Collapse Paolo contribution details" class="inline-flex items-center justify-center w-4 h-4 rounded-sm text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface shrink-0">
+                        <i id="paolo-chevron" data-lucide="chevron-down" class="w-3.5 h-3.5" style="transform: rotate(180deg);" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr id="paolo-drawer" data-date-group="dec19" class="bg-table-row-alt border-b border-table-divider">
+                  <td colspan="4" class="p-3">
+                    <div class="flex flex-col gap-2.5">
+                      <div class="rounded-lg bg-surface border border-table-divider overflow-hidden divide-y divide-table-divider">
+                        <div class="min-h-9 py-2 px-3 flex items-start justify-between gap-2">
+                          <span class="font-body text-[12px] text-on-surface-muted whitespace-normal break-words">Payment method <span class="text-[11px]">(How it was sent)</span></span>
+                          <span class="font-body text-[13px] font-semibold text-on-surface text-right whitespace-normal break-words">Maya</span>
+                        </div>
+                        <div class="min-h-9 py-2 px-3 flex items-start justify-between gap-2">
+                          <span class="font-body text-[12px] text-on-surface-muted whitespace-normal break-words">Money holder <span class="text-[11px]">(Received by)</span></span>
+                          <span class="font-body text-[13px] font-semibold text-on-surface text-right whitespace-normal break-words">Gab</span>
+                        </div>
+                        <div class="min-h-9 py-2 px-3 flex items-start justify-between gap-2">
+                          <span class="font-body text-[12px] text-on-surface-muted whitespace-normal break-words">Destination <span class="text-[11px]">(Stored in)</span></span>
+                          <span class="inline-flex items-center justify-end gap-1 font-body text-[13px] font-semibold text-on-surface text-right whitespace-normal break-words">
+                            <i data-lucide="landmark" class="w-3.5 h-3.5 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+                            <span>BPI · •••• 4821</span>
+                          </span>
+                        </div>
+                        <div class="min-h-9 py-2 px-3 flex items-start justify-between gap-2">
+                          <span class="font-body text-[12px] text-on-surface-muted whitespace-normal break-words">Note</span>
+                          <span class="font-body text-[13px] text-on-surface tabular-nums text-right whitespace-normal break-words">Ref #884210</span>
+                        </div>
+                      </div>
+                      <div class="border-t border-dashed border-divider pt-2.5 flex items-center justify-between gap-2">
+                        <span class="font-body text-[12px] text-on-surface-muted whitespace-normal break-words">Via Maya → Held by Gab in BPI</span>
+                        <span class="font-body text-[11px] text-on-surface-muted shrink-0">Read-only</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr data-ledger-row data-category="covered" data-date-group="dec19" class="bg-table-row-alt border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Carla for Paolo</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Maya</td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Coverage</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right font-body text-[13px] font-medium text-positive tabular-nums whitespace-nowrap">+₱500.00</td>
+                </tr>
+
+                <tr data-date-group="dec18" class="bg-canvas border-b border-table-divider h-7">
+                  <th colspan="4" scope="colgroup" class="px-3 text-left font-mono text-[12px] font-medium text-on-surface-muted uppercase whitespace-nowrap">FRI, DEC 18, 2026</th>
+                </tr>
+
+                <tr data-ledger-row data-category="in" data-date-group="dec18" class="bg-surface border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Marco</td>
+                  <td class="px-1.5 py-2.5 align-middle leading-snug">
+                    <div class="font-body text-[11px] font-medium text-on-surface whitespace-normal break-words leading-snug">Cash</div>
+                    <div class="font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">→ Marco · Cash</div>
+                  </td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Contribution</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right font-body text-[13px] font-medium text-positive tabular-nums whitespace-nowrap">+₱3,000.00</td>
+                </tr>
+
+                <tr data-ledger-row data-category="in" data-date-group="dec18" class="bg-table-row-alt border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Bea</td>
+                  <td class="px-1.5 py-2.5 align-middle leading-snug">
+                    <div class="font-body text-[11px] font-medium text-on-surface whitespace-normal break-words leading-snug">BDO</div>
+                    <div class="font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">→ Gab · BPI</div>
+                  </td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Contribution</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right font-body text-[13px] font-medium text-positive tabular-nums whitespace-nowrap">+₱3,000.00</td>
+                </tr>
+
+                <tr data-date-group="dec17" class="bg-canvas border-b border-table-divider h-7">
+                  <th colspan="4" scope="colgroup" class="px-3 text-left font-mono text-[12px] font-medium text-on-surface-muted uppercase whitespace-nowrap">THU, DEC 17, 2026</th>
+                </tr>
+
+                <tr data-ledger-row data-category="in" data-date-group="dec17" class="bg-surface border-b border-table-divider align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Kevin</td>
+                  <td class="px-1.5 py-2.5 align-middle leading-snug">
+                    <div class="font-body text-[11px] font-medium text-on-surface whitespace-normal break-words leading-snug">GCash</div>
+                    <div class="font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">→ Kevin · GCash</div>
+                  </td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Contribution</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right font-body text-[13px] font-medium text-positive tabular-nums whitespace-nowrap">+₱3,000.00</td>
+                </tr>
+
+                <tr data-ledger-row data-category="in" data-date-group="dec17" class="bg-table-row-alt align-middle">
+                  <td class="pl-3 pr-1.5 py-2.5 align-middle font-body text-[13px] font-medium text-on-surface whitespace-normal break-words leading-snug">Carla</td>
+                  <td class="px-1.5 py-2.5 align-middle leading-snug">
+                    <div class="font-body text-[11px] font-medium text-on-surface whitespace-normal break-words leading-snug">GCash</div>
+                    <div class="font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">→ Gab · BPI</div>
+                  </td>
+                  <td class="px-1.5 py-2.5 align-middle font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words leading-snug">Contribution</td>
+                  <td class="pl-1.5 pr-3 py-2.5 align-middle text-right font-body text-[13px] font-medium text-positive tabular-nums whitespace-nowrap">+₱3,000.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="panel-coverages" aria-labelledby="tab-coverages" tabindex="0" hidden class="flex flex-col gap-md">
+        <div class="bg-surface border border-outline rounded-xl px-md py-md grid grid-cols-2 divide-x divide-table-divider cool-card-shadow">
+          <div class="pr-md">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Total Unpaid</p>
+            <p data-design-text-token="headline-md" class="font-body text-headline-md font-bold text-on-surface tabular-nums mt-0.5">₱650.00</p>
+          </div>
+          <div class="pl-md">
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Unpaid Entries</p>
+            <p data-design-text-token="title-md" class="font-body text-title-md font-semibold text-warning tabular-nums mt-0.5">2 pending</p>
+          </div>
+        </div>
+        <div class="bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow divide-y divide-table-divider">
+          <div class="px-md py-sm bg-table-header border-b border-table-divider flex items-center justify-between">
+            <span data-design-text-token="label-md" class="font-label text-label-md font-semibold text-on-surface-muted">Who Owes Whom</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Read-only</span>
+          </div>
+          <div class="px-md py-sm flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Chan2 owes Gab</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface tabular-nums">₱400.00</span>
+          </div>
+          <div class="px-md py-sm bg-table-row-alt flex items-center justify-between gap-sm">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface">Mika owes Alex</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm font-semibold text-on-surface tabular-nums">₱250.00</span>
+          </div>
+        </div>
       </div>
     </main>
 
@@ -482,28 +847,117 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     });
 
     // Tabs switching
-    const tabOverview = document.getElementById('tab-overview');
-    const tabLedger = document.getElementById('tab-ledger');
-    const panelOverview = document.getElementById('panel-overview');
-    const panelLedger = document.getElementById('panel-ledger');
+    const tabs = [
+      { tab: document.getElementById('tab-overview'), panel: document.getElementById('panel-overview') },
+      { tab: document.getElementById('tab-ledger'), panel: document.getElementById('panel-ledger') },
+      { tab: document.getElementById('tab-coverages'), panel: document.getElementById('panel-coverages') },
+    ];
 
-    function activateTab(activeTab, inactiveTab, activePanel, inactivePanel) {
-      activeTab.setAttribute('aria-selected', 'true');
-      activeTab.setAttribute('tabindex', '0');
-      activeTab.classList.add('bg-surface', 'text-primary', 'font-semibold', 'cool-pill-shadow');
-      activeTab.classList.remove('text-on-surface-muted');
-
-      inactiveTab.setAttribute('aria-selected', 'false');
-      inactiveTab.setAttribute('tabindex', '-1');
-      inactiveTab.classList.remove('bg-surface', 'text-primary', 'font-semibold', 'cool-pill-shadow');
-      inactiveTab.classList.add('text-on-surface-muted');
-
-      activePanel.hidden = false;
-      inactivePanel.hidden = true;
+    function activateTab(selectedId) {
+      tabs.forEach(({ tab, panel }) => {
+        const isActive = tab.id === selectedId;
+        tab.setAttribute('aria-selected', String(isActive));
+        tab.setAttribute('tabindex', isActive ? '0' : '-1');
+        if (isActive) {
+          tab.classList.add('bg-surface', 'text-primary', 'font-semibold', 'cool-pill-shadow');
+          tab.classList.remove('text-on-surface-muted');
+        } else {
+          tab.classList.remove('bg-surface', 'text-primary', 'font-semibold', 'cool-pill-shadow');
+          tab.classList.add('text-on-surface-muted');
+        }
+        panel.hidden = !isActive;
+      });
     }
 
-    tabOverview.addEventListener('click', () => activateTab(tabOverview, tabLedger, panelOverview, panelLedger));
-    tabLedger.addEventListener('click', () => activateTab(tabLedger, tabOverview, panelLedger, panelOverview));
+    tabs.forEach(({ tab }) => {
+      tab.addEventListener('click', () => activateTab(tab.id));
+    });
+
+    // Seafood Dinner expandable drawer
+    const seafoodToggle = document.getElementById('seafood-toggle');
+    const seafoodDrawer = document.getElementById('seafood-drawer');
+    if (seafoodToggle && seafoodDrawer) {
+      seafoodToggle.addEventListener('click', () => {
+        const isExpanded = seafoodToggle.getAttribute('aria-expanded') === 'true';
+        seafoodToggle.setAttribute('aria-expanded', String(!isExpanded));
+        seafoodDrawer.hidden = isExpanded;
+        const chevron = seafoodToggle.querySelector('svg');
+        if (chevron) chevron.style.transform = isExpanded ? 'rotate(0deg)' : 'rotate(180deg)';
+      });
+    }
+
+    // Paolo contribution expandable drawer
+    const paoloToggle = document.getElementById('paolo-toggle');
+    const paoloDrawer = document.getElementById('paolo-drawer');
+    if (paoloToggle && paoloDrawer) {
+      paoloToggle.addEventListener('click', () => {
+        const isExpanded = paoloToggle.getAttribute('aria-expanded') === 'true';
+        paoloToggle.setAttribute('aria-expanded', String(!isExpanded));
+        paoloDrawer.hidden = isExpanded;
+        const chevron = paoloToggle.querySelector('svg');
+        if (chevron) chevron.style.transform = isExpanded ? 'rotate(0deg)' : 'rotate(180deg)';
+      });
+    }
+
+    // Filter pills & search
+    const filterButtons = document.querySelectorAll('#filter-pills [data-filter]');
+    const ledgerRows = document.querySelectorAll('[data-ledger-row]');
+    const dateHeaders = document.querySelectorAll('tr[data-date-group]:not([data-ledger-row]):not(#seafood-drawer):not(#paolo-drawer)');
+    const searchInput = document.getElementById('ledger-search');
+    let activeFilter = 'all';
+
+    function applyLedgerFilter() {
+      const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+      const visibleGroups = new Set();
+
+      ledgerRows.forEach((row) => {
+        const cat = row.getAttribute('data-category');
+        const text = row.textContent.toLowerCase();
+        const matchesCat = activeFilter === 'all' || cat === activeFilter;
+        const matchesSearch = !q || text.includes(q);
+        const show = matchesCat && matchesSearch;
+        row.hidden = !show;
+        if (show) visibleGroups.add(row.getAttribute('data-date-group'));
+      });
+
+      if (seafoodDrawer && seafoodToggle) {
+        const seafoodRow = seafoodToggle.closest('[data-ledger-row]');
+        const seafoodVisible = seafoodRow && !seafoodRow.hidden;
+        const isExpanded = seafoodToggle.getAttribute('aria-expanded') === 'true';
+        seafoodDrawer.hidden = !seafoodVisible || !isExpanded;
+      }
+
+      if (paoloDrawer && paoloToggle) {
+        const paoloRow = paoloToggle.closest('[data-ledger-row]');
+        const paoloVisible = paoloRow && !paoloRow.hidden;
+        const isExpanded = paoloToggle.getAttribute('aria-expanded') === 'true';
+        paoloDrawer.hidden = !paoloVisible || !isExpanded;
+      }
+
+      dateHeaders.forEach((hdr) => {
+        hdr.hidden = !visibleGroups.has(hdr.getAttribute('data-date-group'));
+      });
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.getAttribute('data-filter');
+        filterButtons.forEach((b) => {
+          const active = b === btn;
+          b.setAttribute('aria-pressed', String(active));
+          if (active) {
+            b.className = 'inline-flex items-center h-8 px-2.5 rounded-full bg-accent-container text-accent font-body text-[12px] font-medium shrink-0 whitespace-nowrap tabular-nums transition-colors';
+          } else {
+            b.className = 'inline-flex items-center h-8 px-2.5 rounded-full bg-surface border border-outline text-on-surface-muted hover:text-on-surface font-body text-[12px] font-medium shrink-0 whitespace-nowrap tabular-nums transition-colors';
+          }
+        });
+        applyLedgerFilter();
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', applyLedgerFilter);
+    }
   </script>
 
 

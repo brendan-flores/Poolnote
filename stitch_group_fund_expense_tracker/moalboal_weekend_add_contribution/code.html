@@ -212,29 +212,86 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
         </div>
 
-        <!-- c. Payment Method (one-tap selectable chips) -->
-        <div class="flex flex-col gap-sm">
-          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Payment method</span>
-          <div role="radiogroup" aria-label="Payment method" class="flex flex-wrap items-center gap-sm">
-            <button type="button" role="radio" aria-checked="true" class="h-9 px-md rounded-md bg-accent-container border border-accent/40 text-accent flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <span class="font-label text-label-md font-semibold">GCash</span>
-            </button>
-            <button type="button" role="radio" aria-checked="false" class="h-9 px-md rounded-md bg-surface border border-outline text-on-surface-muted hover:text-on-surface flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <span data-design-text-token="label-md" class="font-label text-label-md">Maya</span>
-            </button>
-            <button type="button" role="radio" aria-checked="false" class="h-9 px-md rounded-md bg-surface border border-outline text-on-surface-muted hover:text-on-surface flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <span data-design-text-token="label-md" class="font-label text-label-md">Cash</span>
-            </button>
-            <button type="button" role="radio" aria-checked="false" class="h-9 px-md rounded-md bg-surface border border-outline text-on-surface-muted hover:text-on-surface flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <span data-design-text-token="label-md" class="font-label text-label-md">Bank Transfer</span>
-            </button>
-            <button type="button" role="radio" aria-checked="false" class="h-9 px-md rounded-md bg-surface border border-outline text-on-surface-muted hover:text-on-surface flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <span data-design-text-token="label-md" class="font-label text-label-md">Other</span>
+        <!-- c. Payment Method (searchable dropdown) -->
+        <div id="payment-method-field" class="flex flex-col gap-xs relative">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Payment method</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">How it was sent</span>
+          </div>
+          <button id="payment-method-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Select payment method" class="w-full h-11 px-md rounded-md bg-surface border border-input-border flex items-center justify-between gap-sm hover:bg-surface-subtle/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span class="flex items-center gap-sm min-w-0">
+              <i data-lucide="wallet" class="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+              <span id="payment-method-label" data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">GCash</span>
+            </span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <!-- c2. Money Holder (who receives or holds the money) -->
+        <div id="money-holder-field" class="flex flex-col gap-xs relative">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Money holder</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Who receives &amp; holds funds</span>
+          </div>
+          <button id="money-holder-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Select money holder" class="w-full h-11 px-md rounded-md bg-surface border border-input-border flex items-center justify-between gap-sm hover:bg-surface-subtle/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span class="flex items-center gap-sm min-w-0">
+              <span id="money-holder-avatar" class="w-6 h-6 rounded-full bg-avatar-bea-bg text-avatar-bea-text flex items-center justify-center shrink-0">
+                <span class="font-label text-label-sm font-semibold">GA</span>
+              </span>
+              <span id="money-holder-label" data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">Gab</span>
+              <span id="money-holder-role" class="font-label text-label-sm text-on-surface-muted truncate">· @gab_t</span>
+            </span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+          </button>
+
+          <div id="holder-picker-popover" role="listbox" aria-label="Select money holder" class="hidden absolute left-0 right-0 top-[calc(100%+4px)] z-40 bg-surface border border-outline rounded-xl shadow-lg overflow-hidden divide-y divide-table-divider/50"></div>
+        </div>
+
+        <!-- d. Destination Field (searchable dropdown + multiple bank/e-wallet accounts) -->
+        <div id="destination-field" class="flex flex-col gap-xs relative">
+          <div class="flex items-center justify-between gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Destination</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Bank or e-wallet account</span>
+          </div>
+          <button id="destination-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Select destination" class="w-full h-11 px-md rounded-md bg-surface border border-input-border flex items-center justify-between gap-sm hover:bg-surface-subtle/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span class="flex items-center gap-sm min-w-0">
+              <i data-lucide="landmark" class="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+              <span id="destination-label" data-design-text-token="body-md" class="font-body text-body-md text-on-surface truncate">BPI</span>
+            </span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-on-surface-muted shrink-0" aria-hidden="true"></i>
+          </button>
+
+          <!-- Inline "+ Add another bank or e-wallet account" quick creator -->
+          <div class="flex items-center justify-between gap-sm pt-0.5">
+            <span class="font-label text-label-sm text-on-surface-muted">Supports multiple bank &amp; e-wallet accounts</span>
+            <button id="toggle-add-account-btn" type="button" class="font-label text-label-sm font-semibold text-accent hover:underline shrink-0">+ Add account</button>
+          </div>
+
+          <div id="add-account-drawer" hidden class="bg-table-row-alt border border-outline rounded-lg p-sm flex flex-col gap-sm">
+            <input id="new-acct-bank" type="text" placeholder="Bank or e-wallet (e.g., BDO, UnionBank)" class="w-full h-9 px-sm rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <div class="flex items-center justify-end gap-sm">
+              <button id="cancel-add-acct-btn" type="button" class="h-8 px-sm rounded-md font-label text-label-md text-on-surface-muted hover:text-on-surface">Cancel</button>
+              <button id="save-add-acct-btn" type="button" class="h-8 px-md rounded-md bg-primary text-on-primary font-label text-label-md font-semibold">Save account</button>
+            </div>
+          </div>
+
+          <!-- Shared Searchable Dropdown Popover (closed initially) -->
+          <div id="account-picker-popover" role="dialog" aria-label="Select bank, e-wallet, or cash" class="hidden absolute left-0 right-0 top-[calc(100%+4px)] z-40 bg-surface border border-outline rounded-xl shadow-lg overflow-hidden">
+            <div class="p-sm border-b border-table-divider bg-surface sticky top-0 z-20">
+              <div class="relative flex items-center">
+                <i data-lucide="search" class="w-4 h-4 text-on-surface-muted pointer-events-none absolute left-sm" aria-hidden="true"></i>
+                <input id="account-picker-search" type="text" placeholder="Search bank, e-wallet, or type custom…" autocomplete="off" class="w-full h-9 pl-8 pr-sm rounded-md bg-table-row-alt border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+              </div>
+            </div>
+            <div id="account-picker-list" role="listbox" class="max-h-60 overflow-y-auto divide-y divide-table-divider/40"></div>
+            <button id="account-picker-custom" type="button" class="hidden w-full px-md py-sm text-left flex items-center gap-xs bg-table-row-alt hover:bg-accent-container/60 text-accent border-t border-table-divider font-body text-body-sm font-medium">
+              <i data-lucide="plus" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+              <span id="account-picker-custom-label" class="truncate"></span>
             </button>
           </div>
         </div>
 
-        <!-- d. Date Field -->
+        <!-- e. Date Field -->
         <div class="flex flex-col gap-xs">
           <label for="contrib-date" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Date</label>
           <div class="relative">
@@ -243,22 +300,25 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
         </div>
 
-        <!-- e. Note Field (optional) -->
+        <!-- f. Note Field (optional) -->
         <div class="flex flex-col gap-xs">
           <label for="contrib-note" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Note (optional)</label>
           <input id="contrib-note" type="text" placeholder="Ref. number or remark…" class="w-full h-11 px-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
         </div>
 
-        <!-- f. Compact Impact Preview Strip -->
+        <!-- g. Compact Impact Preview Strip -->
         <div class="bg-table-row-alt border border-outline rounded-xl px-md py-sm flex flex-col gap-xs">
           <div class="flex items-center justify-between gap-sm">
-            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Pot cash after save</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Fund cash after save</span>
             <span class="font-label text-label-md font-semibold text-on-surface tabular-nums">₱5,500.00 → ₱5,700.00</span>
           </div>
           <div class="flex items-center gap-xs">
             <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-positive shrink-0" aria-hidden="true"></i>
             <span class="font-label text-label-md font-semibold text-positive tabular-nums">Paolo standing: Settled (₱0.00)</span>
           </div>
+          <p id="flow-preview" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
+            Via GCash → Held by Gab in BPI
+          </p>
         </div>
 
       </form>
@@ -293,17 +353,465 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         document.getElementById('contrib-amount').value = '200.00';
       });
 
-      const methodBtns = Array.from(document.querySelectorAll('[role="radiogroup"][aria-label="Payment method"] button'));
-      methodBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          methodBtns.forEach((b) => {
-            const active = b === btn;
-            b.setAttribute('aria-checked', String(active));
-            b.className = active
-              ? 'h-9 px-md rounded-md bg-accent-container border border-accent/40 text-accent flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
-              : 'h-9 px-md rounded-md bg-surface border border-outline text-on-surface-muted hover:text-on-surface flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+      let selectedMethod = 'GCash';
+      let selectedHolder = { name: 'Gab', initials: 'GA', handle: '@gab_t', bg: 'bg-avatar-bea-bg', text: 'text-avatar-bea-text' };
+      let selectedDest = 'BPI';
+      let activeField = null;
+
+      const flowPreview = document.getElementById('flow-preview');
+      const methodField = document.getElementById('payment-method-field');
+      const methodBtn = document.getElementById('payment-method-btn');
+      const methodLabel = document.getElementById('payment-method-label');
+
+      const holderBtn = document.getElementById('money-holder-btn');
+      const holderAvatar = document.getElementById('money-holder-avatar');
+      const holderLabel = document.getElementById('money-holder-label');
+      const holderRole = document.getElementById('money-holder-role');
+      const holderPopover = document.getElementById('holder-picker-popover');
+
+      const destField = document.getElementById('destination-field');
+      const destBtn = document.getElementById('destination-btn');
+      const destLabel = document.getElementById('destination-label');
+
+      const toggleAddAcctBtn = document.getElementById('toggle-add-account-btn');
+      const addAcctDrawer = document.getElementById('add-account-drawer');
+      const cancelAddAcctBtn = document.getElementById('cancel-add-acct-btn');
+      const saveAddAcctBtn = document.getElementById('save-add-acct-btn');
+      const newAcctBank = document.getElementById('new-acct-bank');
+
+      const popover = document.getElementById('account-picker-popover');
+      const searchInput = document.getElementById('account-picker-search');
+      const listEl = document.getElementById('account-picker-list');
+      const customBtn = document.getElementById('account-picker-custom');
+      const customLabel = document.getElementById('account-picker-custom-label');
+
+      const HOLDERS = [
+        { name: 'Gab', initials: 'GA', handle: '@gab_t (Organizer)', bg: 'bg-avatar-bea-bg', text: 'text-avatar-bea-text' },
+        { name: 'Carla', initials: 'CA', handle: '@carla_s', bg: 'bg-avatar-carla-bg', text: 'text-avatar-carla-text' },
+        { name: 'Kevin', initials: 'KE', handle: '@kevin_r', bg: 'bg-avatar-kevin-bg', text: 'text-avatar-kevin-text' },
+        { name: 'Paolo', initials: 'PA', handle: '@paolo_v', bg: 'bg-avatar-paolo-bg', text: 'text-avatar-paolo-text' },
+        { name: 'Marco', initials: 'MA', handle: 'Guest', bg: 'bg-avatar-marco-bg', text: 'text-avatar-marco-text' }
+      ];
+
+      const SAVED_ACCOUNTS = [];
+
+      const ACCOUNT_GROUPS = [
+        {
+          category: 'ADDED ACCOUNTS',
+          items: SAVED_ACCOUNTS
+        },
+        {
+          category: 'CASH',
+          items: [
+            { name: 'Cash', display: 'Cash', aliases: 'cash on hand bills' }
+          ]
+        },
+        {
+          category: 'E-WALLETS',
+          items: [
+            { name: 'GCash', display: 'GCash', aliases: 'gcash globe gxi' },
+            { name: 'Maya', display: 'Maya', aliases: 'maya paymaya' },
+            { name: 'GrabPay', display: 'GrabPay', aliases: 'grabpay grab' },
+            { name: 'ShopeePay', display: 'ShopeePay', aliases: 'shopeepay shopee' },
+            { name: 'PalawanPay', display: 'PalawanPay', aliases: 'palawanpay palawan pawnshop' },
+            { name: 'Coins.ph', display: 'Coins.ph', aliases: 'coinsph coins' },
+            { name: 'VYBE by BPI', display: 'VYBE by BPI', aliases: 'vybe bpi' },
+            { name: 'Bayad', display: 'Bayad', aliases: 'bayad center' },
+            { name: 'AllEasy', display: 'AllEasy', aliases: 'alleasy' },
+            { name: 'Cebuana Lhuillier', display: 'Cebuana Lhuillier', aliases: 'cebuana lhuillier quikz' },
+            { name: 'CLiQQ', display: 'CLiQQ', aliases: 'cliqq 7-eleven 711' },
+            { name: 'JuanCash', display: 'JuanCash', aliases: 'juancash' },
+            { name: 'OmniPay', display: 'OmniPay', aliases: 'omnipay' },
+            { name: 'PayMongo', display: 'PayMongo', aliases: 'paymongo' },
+            { name: 'PDAX', display: 'PDAX', aliases: 'pdax' },
+            { name: 'StarPay', display: 'StarPay', aliases: 'starpay' },
+            { name: 'TayoCash', display: 'TayoCash', aliases: 'tayocash' },
+            { name: 'Toktokwallet', display: 'Toktokwallet', aliases: 'toktokwallet toktok' },
+            { name: 'USSC', display: 'USSC', aliases: 'ussc' },
+            { name: 'Wise', display: 'Wise', aliases: 'wise transferwise' }
+          ]
+        },
+        {
+          category: 'DIGITAL BANKS',
+          items: [
+            { name: 'GoTyme Bank', display: 'GoTyme Bank', aliases: 'gotyme tyme' },
+            { name: 'MariBank Philippines (formerly SeaBank)', display: 'MariBank Philippines (formerly SeaBank)', aliases: 'maribank seabank shopee' },
+            { name: 'Maya Bank', display: 'Maya Bank', aliases: 'maya bank' },
+            { name: 'Overseas Filipino Bank (OFBank)', display: 'Overseas Filipino Bank (OFBank)', aliases: 'ofbank overseas filipino' },
+            { name: 'Tonik Digital Bank', display: 'Tonik Digital Bank', aliases: 'tonik' },
+            { name: 'UnionDigital Bank', display: 'UnionDigital Bank', aliases: 'uniondigital union digital udb' },
+            { name: 'UNO Digital Bank', display: 'UNO Digital Bank', aliases: 'uno digital bank' }
+          ]
+        },
+        {
+          category: 'UNIVERSAL & COMMERCIAL BANKS',
+          items: [
+            { name: 'Al-Amanah Islamic Bank', display: 'Al-Amanah Islamic Bank', aliases: 'al-amanah amanah' },
+            { name: 'ANZ', display: 'ANZ', aliases: 'anz australia new zealand' },
+            { name: 'Asia United Bank (AUB)', display: 'Asia United Bank (AUB)', aliases: 'aub asia united' },
+            { name: 'Bangkok Bank', display: 'Bangkok Bank', aliases: 'bangkok bank' },
+            { name: 'Bank of America', display: 'Bank of America', aliases: 'bofa bank of america' },
+            { name: 'Bank of China', display: 'Bank of China', aliases: 'boc bank of china' },
+            { name: 'Bank of Commerce', display: 'Bank of Commerce', aliases: 'bankcom bank of commerce' },
+            { name: 'Bank of the Philippine Islands (BPI)', display: 'BPI', aliases: 'bpi bank of the philippine islands' },
+            { name: 'BDO Private Bank', display: 'BDO Private Bank', aliases: 'bdo private' },
+            { name: 'BDO Unibank (BDO)', display: 'BDO Unibank (BDO)', aliases: 'bdo unibank banco de oro' },
+            { name: 'Cathay United Bank', display: 'Cathay United Bank', aliases: 'cathay united' },
+            { name: 'Chang Hwa Commercial Bank', display: 'Chang Hwa Commercial Bank', aliases: 'chang hwa' },
+            { name: 'China Banking Corp. (Chinabank)', display: 'China Banking Corp. (Chinabank)', aliases: 'chinabank cbc china banking' },
+            { name: 'CIMB Bank Philippines', display: 'CIMB Bank Philippines', aliases: 'cimb gsave upsave' },
+            { name: 'Citibank Philippines', display: 'Citibank Philippines', aliases: 'citi citibank' },
+            { name: 'CTBC Bank Philippines', display: 'CTBC Bank Philippines', aliases: 'ctbc' },
+            { name: 'Deutsche Bank', display: 'Deutsche Bank', aliases: 'deutsche' },
+            { name: 'Development Bank of the Philippines (DBP)', display: 'Development Bank of the Philippines (DBP)', aliases: 'dbp development bank' },
+            { name: 'EastWest Bank', display: 'EastWest Bank', aliases: 'ewb eastwest' },
+            { name: 'First Commercial Bank', display: 'First Commercial Bank', aliases: 'first commercial' },
+            { name: 'HSBC Philippines', display: 'HSBC Philippines', aliases: 'hsbc' },
+            { name: 'Hua Nan Commercial Bank', display: 'Hua Nan Commercial Bank', aliases: 'hua nan' },
+            { name: 'ICBC', display: 'ICBC', aliases: 'icbc' },
+            { name: 'Industrial Bank of Korea', display: 'Industrial Bank of Korea', aliases: 'ibk industrial bank of korea' },
+            { name: 'ING Bank', display: 'ING Bank', aliases: 'ing' },
+            { name: 'JPMorgan Chase Bank', display: 'JPMorgan Chase Bank', aliases: 'jpmorgan chase' },
+            { name: 'KEB Hana Bank', display: 'KEB Hana Bank', aliases: 'keb hana' },
+            { name: 'Land Bank of the Philippines (LandBank)', display: 'Land Bank of the Philippines (LandBank)', aliases: 'lbp landbank land bank' },
+            { name: 'Maybank Philippines', display: 'Maybank Philippines', aliases: 'maybank' },
+            { name: 'Mega International Commercial Bank', display: 'Mega International Commercial Bank', aliases: 'mega international' },
+            { name: 'Metrobank', display: 'Metrobank', aliases: 'mbtc metrobank' },
+            { name: 'Mizuho Bank', display: 'Mizuho Bank', aliases: 'mizuho' },
+            { name: 'MUFG Bank', display: 'MUFG Bank', aliases: 'mufg' },
+            { name: 'PBCOM', display: 'PBCOM', aliases: 'pbcom philippine bank of communications' },
+            { name: 'Philippine National Bank (PNB)', display: 'Philippine National Bank (PNB)', aliases: 'pnb philippine national bank' },
+            { name: 'Philtrust Bank', display: 'Philtrust Bank', aliases: 'philtrust ptc' },
+            { name: 'Philippine Veterans Bank', display: 'Philippine Veterans Bank', aliases: 'pvb veterans bank' },
+            { name: 'RCBC', display: 'RCBC', aliases: 'rcbc rizal commercial banking' },
+            { name: 'Security Bank', display: 'Security Bank', aliases: 'sbc security bank' },
+            { name: 'Shinhan Bank', display: 'Shinhan Bank', aliases: 'shinhan' },
+            { name: 'Standard Chartered Bank', display: 'Standard Chartered Bank', aliases: 'scb standard chartered' },
+            { name: 'Sumitomo Mitsui Banking Corp. (SMBC)', display: 'Sumitomo Mitsui Banking Corp. (SMBC)', aliases: 'smbc sumitomo mitsui' },
+            { name: 'UnionBank', display: 'UnionBank', aliases: 'ub ubp unionbank union bank' },
+            { name: 'United Overseas Bank (UOB)', display: 'United Overseas Bank (UOB)', aliases: 'uob united overseas' }
+          ]
+        },
+        {
+          category: 'THRIFT & SAVINGS BANKS',
+          items: [
+            { name: '1st Valley Bank', display: '1st Valley Bank', aliases: '1st valley' },
+            { name: 'AllBank', display: 'AllBank', aliases: 'allbank' },
+            { name: 'Bangko Kabayan', display: 'Bangko Kabayan', aliases: 'bangko kabayan' },
+            { name: 'Bank of Makati', display: 'Bank of Makati', aliases: 'bom bank of makati' },
+            { name: 'Bank One Savings', display: 'Bank One Savings', aliases: 'bank one' },
+            { name: 'Bataan Development Bank', display: 'Bataan Development Bank', aliases: 'bataan' },
+            { name: 'BDO Network Bank', display: 'BDO Network Bank', aliases: 'bdo network' },
+            { name: 'BPI Direct BanKo', display: 'BPI Direct BanKo', aliases: 'bpi direct banko' },
+            { name: 'CARD SME Bank', display: 'CARD SME Bank', aliases: 'card sme' },
+            { name: 'Century Savings Bank', display: 'Century Savings Bank', aliases: 'century savings' },
+            { name: 'China Bank Savings', display: 'China Bank Savings', aliases: 'cbs china bank savings' },
+            { name: 'City Savings Bank', display: 'City Savings Bank', aliases: 'citysavings city savings' },
+            { name: 'Citystate Savings Bank', display: 'Citystate Savings Bank', aliases: 'citystate' },
+            { name: 'Cordillera Savings Bank', display: 'Cordillera Savings Bank', aliases: 'cordillera' },
+            { name: 'Dumaguete City Development Bank', display: 'Dumaguete City Development Bank', aliases: 'dumaguete' },
+            { name: 'Equicom Savings Bank', display: 'Equicom Savings Bank', aliases: 'equicom' },
+            { name: 'First Consolidated Bank', display: 'First Consolidated Bank', aliases: 'fcb first consolidated' },
+            { name: 'Hiyas Banking Corp.', display: 'Hiyas Banking Corp.', aliases: 'hiyas' },
+            { name: 'HSBC Savings Bank', display: 'HSBC Savings Bank', aliases: 'hsbc savings' },
+            { name: 'ISLA Bank', display: 'ISLA Bank', aliases: 'isla bank' },
+            { name: 'Legazpi Savings Bank', display: 'Legazpi Savings Bank', aliases: 'legazpi' },
+            { name: 'Lemery Savings and Loan Bank', display: 'Lemery Savings and Loan Bank', aliases: 'lemery' },
+            { name: 'Life Savings Bank', display: 'Life Savings Bank', aliases: 'life savings' },
+            { name: 'LOLC Bank Philippines', display: 'LOLC Bank Philippines', aliases: 'lolc' },
+            { name: 'Luzon Development Bank', display: 'Luzon Development Bank', aliases: 'luzon development' },
+            { name: 'Makiling Development Bank', display: 'Makiling Development Bank', aliases: 'makiling' },
+            { name: 'Malayan Savings Bank', display: 'Malayan Savings Bank', aliases: 'malayan' },
+            { name: 'Northpoint Development Bank', display: 'Northpoint Development Bank', aliases: 'northpoint' },
+            { name: 'Pacific Ace Savings Bank', display: 'Pacific Ace Savings Bank', aliases: 'pacific ace' },
+            { name: 'Pampanga Development Bank', display: 'Pampanga Development Bank', aliases: 'pampanga' },
+            { name: 'Penbank', display: 'Penbank', aliases: 'penbank' },
+            { name: 'Phil Star Development Bank', display: 'Phil Star Development Bank', aliases: 'phil star' },
+            { name: 'Philippine Business Bank (PBB)', display: 'Philippine Business Bank (PBB)', aliases: 'pbb philippine business bank' },
+            { name: 'Philippine Savings Bank (PSBank)', display: 'Philippine Savings Bank (PSBank)', aliases: 'psbank philippine savings bank' },
+            { name: 'Producers Bank', display: 'Producers Bank', aliases: 'producers' },
+            { name: 'Queenbank', display: 'Queenbank', aliases: 'queenbank' },
+            { name: 'Rizal Microbank', display: 'Rizal Microbank', aliases: 'rizal microbank' },
+            { name: 'Sterling Bank of Asia', display: 'Sterling Bank of Asia', aliases: 'sterling' },
+            { name: 'Sun Savings Bank', display: 'Sun Savings Bank', aliases: 'sun savings' },
+            { name: 'UCPB Savings Bank', display: 'UCPB Savings Bank', aliases: 'ucpb savings' },
+            { name: 'University Savings Bank', display: 'University Savings Bank', aliases: 'university savings' },
+            { name: 'Wealth Development Bank', display: 'Wealth Development Bank', aliases: 'wealthbank wealth' },
+            { name: 'Yuanta Savings Bank', display: 'Yuanta Savings Bank', aliases: 'yuanta' }
+          ]
+        },
+        {
+          category: 'RURAL & COOPERATIVE BANKS',
+          items: [
+            { name: 'Bangko Mabuhay', display: 'Bangko Mabuhay', aliases: 'bangko mabuhay' },
+            { name: 'Bank of Florida', display: 'Bank of Florida', aliases: 'bank of florida' },
+            { name: 'Camalig Bank', display: 'Camalig Bank', aliases: 'camalig' },
+            { name: 'Cantilan Bank', display: 'Cantilan Bank', aliases: 'cantilan' },
+            { name: 'CARD Bank', display: 'CARD Bank', aliases: 'card bank' },
+            { name: 'CARD MRI Rizal Bank', display: 'CARD MRI Rizal Bank', aliases: 'card mri' },
+            { name: 'Cebuana Lhuillier Rural Bank', display: 'Cebuana Lhuillier Rural Bank', aliases: 'cebuana rural' },
+            { name: 'Dungganon Bank', display: 'Dungganon Bank', aliases: 'dungganon' },
+            { name: 'EastWest Rural Bank (Komo)', display: 'EastWest Rural Bank (Komo)', aliases: 'komo eastwest rural' },
+            { name: 'Entrepreneur Rural Bank', display: 'Entrepreneur Rural Bank', aliases: 'entrepreneur' },
+            { name: 'First Isabela Cooperative Bank (FICO Bank)', display: 'First Isabela Cooperative Bank (FICO Bank)', aliases: 'fico bank isabela' },
+            { name: 'Guagua Rural Bank', display: 'Guagua Rural Bank', aliases: 'guagua' },
+            { name: 'Katipunan Bank', display: 'Katipunan Bank', aliases: 'katipunan' },
+            { name: 'Malarayat Rural Bank', display: 'Malarayat Rural Bank', aliases: 'malarayat' },
+            { name: 'Mindanao Consolidated Cooperative Bank', display: 'Mindanao Consolidated Cooperative Bank', aliases: 'mindanao consolidated' },
+            { name: 'Netbank', display: 'Netbank', aliases: 'netbank' },
+            { name: 'OwnBank', display: 'OwnBank', aliases: 'ownbank' },
+            { name: 'Partner Rural Bank', display: 'Partner Rural Bank', aliases: 'partner rural' },
+            { name: 'Quezon Capital Rural Bank', display: 'Quezon Capital Rural Bank', aliases: 'quezon capital' },
+            { name: 'Rang-Ay Bank', display: 'Rang-Ay Bank', aliases: 'rang-ay rangay' },
+            { name: 'RBT Bank', display: 'RBT Bank', aliases: 'rbt' },
+            { name: 'Rural Bank of Digos', display: 'Rural Bank of Digos', aliases: 'digos' },
+            { name: 'Rural Bank of Guinobatan', display: 'Rural Bank of Guinobatan', aliases: 'guinobatan' },
+            { name: 'Rural Bank of Porac', display: 'Rural Bank of Porac', aliases: 'porac' },
+            { name: 'Rural Bank of Sta. Rosa (Laguna)', display: 'Rural Bank of Sta. Rosa (Laguna)', aliases: 'sta rosa laguna' },
+            { name: 'Vigan Banco Rural', display: 'Vigan Banco Rural', aliases: 'vigan' }
+          ]
+        }
+      ];
+
+      function updateFlowPreview() {
+        const dest = selectedDest.trim();
+        flowPreview.textContent = dest
+          ? `Via ${selectedMethod} → Held by ${selectedHolder.name} in ${dest}`
+          : `Via ${selectedMethod} → Held by ${selectedHolder.name}`;
+      }
+
+      function renderHolderList() {
+        holderPopover.innerHTML = '';
+        HOLDERS.forEach((h) => {
+          const isSelected = selectedHolder.name === h.name;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', String(isSelected));
+          btn.className = isSelected
+            ? 'w-full px-md py-sm text-left flex items-center justify-between gap-sm bg-accent-container/60 text-accent font-body text-body-sm font-medium'
+            : 'w-full px-md py-sm text-left flex items-center justify-between gap-sm text-on-surface hover:bg-surface-subtle/60 font-body text-body-sm';
+
+          btn.innerHTML = `
+            <span class="flex items-center gap-sm min-w-0">
+              <span class="w-6 h-6 rounded-full ${h.bg} ${h.text} flex items-center justify-center shrink-0">
+                <span class="font-label text-label-sm font-semibold">${h.initials}</span>
+              </span>
+              <span class="font-body text-body-sm truncate">${h.name}</span>
+              <span class="font-label text-label-sm text-on-surface-muted truncate">· ${h.handle}</span>
+            </span>
+          `;
+
+          if (isSelected) {
+            const checkIcon = document.createElement('i');
+            checkIcon.setAttribute('data-lucide', 'check');
+            checkIcon.className = 'w-4 h-4 text-accent shrink-0';
+            checkIcon.setAttribute('aria-hidden', 'true');
+            btn.appendChild(checkIcon);
+          }
+
+          btn.addEventListener('click', () => {
+            selectedHolder = h;
+            holderAvatar.className = `w-6 h-6 rounded-full ${h.bg} ${h.text} flex items-center justify-center shrink-0`;
+            holderAvatar.querySelector('span').textContent = h.initials;
+            holderLabel.textContent = h.name;
+            holderRole.textContent = `· ${h.handle}`;
+            holderPopover.classList.add('hidden');
+            holderBtn.setAttribute('aria-expanded', 'false');
+            updateFlowPreview();
+          });
+          holderPopover.appendChild(btn);
+        });
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [holderPopover] });
+        }
+      }
+
+      function renderPickerList(query = '') {
+        const q = query.trim().toLowerCase();
+        const currentVal = activeField === 'method' ? selectedMethod : selectedDest;
+        listEl.innerHTML = '';
+        let exactMatch = false;
+
+        ACCOUNT_GROUPS.forEach((group) => {
+          const matches = group.items.filter((item) => {
+            if (item.name.toLowerCase() === q || item.display.toLowerCase() === q) {
+              exactMatch = true;
+            }
+            if (!q) return true;
+            return (
+              item.name.toLowerCase().includes(q) ||
+              item.display.toLowerCase().includes(q) ||
+              item.aliases.toLowerCase().includes(q)
+            );
+          });
+
+          if (!matches.length) return;
+
+          const header = document.createElement('div');
+          header.className = 'px-md py-xs bg-table-header font-label text-label-sm font-semibold text-on-surface-muted uppercase tracking-wider sticky top-0 z-10';
+          header.textContent = group.category;
+          listEl.appendChild(header);
+
+          matches.forEach((item) => {
+            const isSelected = currentVal === item.display || currentVal === item.name;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('aria-selected', String(isSelected));
+            btn.className = isSelected
+              ? 'w-full px-md py-sm text-left flex items-center justify-between gap-sm bg-accent-container/60 text-accent font-body text-body-sm font-medium'
+              : 'w-full px-md py-sm text-left flex items-center justify-between gap-sm text-on-surface hover:bg-surface-subtle/60 font-body text-body-sm';
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'truncate';
+            labelSpan.textContent = item.name;
+            btn.appendChild(labelSpan);
+
+            if (isSelected) {
+              const checkIcon = document.createElement('i');
+              checkIcon.setAttribute('data-lucide', 'check');
+              checkIcon.className = 'w-4 h-4 text-accent shrink-0';
+              checkIcon.setAttribute('aria-hidden', 'true');
+              btn.appendChild(checkIcon);
+            }
+
+            btn.addEventListener('click', () => {
+              selectAccountValue(item.display);
+            });
+            listEl.appendChild(btn);
           });
         });
+
+        const trimmed = query.trim();
+        if (trimmed && !exactMatch) {
+          customLabel.textContent = `Use "${trimmed}"`;
+          customBtn.classList.remove('hidden');
+        } else {
+          customBtn.classList.add('hidden');
+        }
+
+        if (window.lucide) {
+          window.lucide.createIcons({ nodes: [listEl] });
+        }
+      }
+
+      function selectAccountValue(val) {
+        if (activeField === 'method') {
+          selectedMethod = val;
+          methodLabel.textContent = val;
+        } else if (activeField === 'destination') {
+          selectedDest = val;
+          destLabel.textContent = val;
+        }
+        updateFlowPreview();
+        closePopover();
+      }
+
+      function openPopover(fieldName, wrapperEl, triggerBtn) {
+        if (activeField === fieldName && !popover.classList.contains('hidden')) {
+          closePopover();
+          return;
+        }
+        holderPopover.classList.add('hidden');
+        holderBtn.setAttribute('aria-expanded', 'false');
+        activeField = fieldName;
+        wrapperEl.appendChild(popover);
+        popover.classList.remove('hidden');
+        methodBtn.setAttribute('aria-expanded', String(fieldName === 'method'));
+        destBtn.setAttribute('aria-expanded', String(fieldName === 'destination'));
+        searchInput.value = '';
+        renderPickerList('');
+        listEl.scrollTop = 0;
+        setTimeout(() => searchInput.focus(), 0);
+      }
+
+      function closePopover() {
+        popover.classList.add('hidden');
+        methodBtn.setAttribute('aria-expanded', 'false');
+        destBtn.setAttribute('aria-expanded', 'false');
+        activeField = null;
+      }
+
+      holderBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closePopover();
+        const isHidden = holderPopover.classList.contains('hidden');
+        if (isHidden) {
+          renderHolderList();
+          holderPopover.classList.remove('hidden');
+          holderBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          holderPopover.classList.add('hidden');
+          holderBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      toggleAddAcctBtn.addEventListener('click', () => {
+        addAcctDrawer.hidden = !addAcctDrawer.hidden;
+        if (!addAcctDrawer.hidden) {
+          newAcctBank.focus();
+        }
+      });
+
+      cancelAddAcctBtn.addEventListener('click', () => {
+        addAcctDrawer.hidden = true;
+        newAcctBank.value = '';
+      });
+
+      saveAddAcctBtn.addEventListener('click', () => {
+        const bank = newAcctBank.value.trim();
+        if (!bank) {
+          newAcctBank.focus();
+          return;
+        }
+        SAVED_ACCOUNTS.unshift({
+          name: bank,
+          display: bank,
+          aliases: bank.toLowerCase()
+        });
+        selectedDest = bank;
+        destLabel.textContent = bank;
+        updateFlowPreview();
+        addAcctDrawer.hidden = true;
+        newAcctBank.value = '';
+      });
+
+      methodBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPopover('method', methodField, methodBtn);
+      });
+
+      destBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPopover('destination', destField, destBtn);
+      });
+
+      searchInput.addEventListener('input', () => {
+        renderPickerList(searchInput.value);
+      });
+
+      customBtn.addEventListener('click', () => {
+        const val = searchInput.value.trim();
+        if (val) selectAccountValue(val);
+      });
+
+      popover.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+
+      holderPopover.addEventListener('click', (e) => {
+        e.stopPropagation();
+      });
+
+      document.addEventListener('click', () => {
+        if (!popover.classList.contains('hidden')) {
+          closePopover();
+        }
+        if (!holderPopover.classList.contains('hidden')) {
+          holderPopover.classList.add('hidden');
+          holderBtn.setAttribute('aria-expanded', 'false');
+        }
       });
     })();
   </script>

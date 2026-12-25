@@ -126,11 +126,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     }
   </style>
 </head>
-<body class="bg-canvas text-on-surface font-body antialiased">
-  <div class="min-h-[884px] flex flex-col max-w-[390px] mx-auto bg-canvas" data-stitch-vh="min-h-[884px]===min-h-screen">
+<body class="bg-canvas text-on-surface font-body antialiased overflow-hidden">
+  <div class="h-[884px] h-[884px] overflow-hidden flex flex-col max-w-[390px] mx-auto bg-canvas" data-stitch-vh="h-[884px]===h-screen|||h-[884px]===h-[100dvh]">
 
     <!-- 1. Compact Midnight Slate Brand Header -->
-    <header class="sticky top-0 z-30 bg-primary text-on-primary rounded-b-2xl px-lg py-md flex items-center justify-between gap-sm masthead-grid">
+    <header class="shrink-0 z-30 bg-primary text-on-primary rounded-b-2xl px-lg py-md flex items-center justify-between gap-sm masthead-grid">
       <div class="flex items-center gap-sm min-w-0">
         <!-- Split-ticket geometric brand mark -->
         <svg width="20" height="18" viewBox="0 0 16 14" fill="none" aria-hidden="true" class="text-masthead-muted shrink-0">
@@ -152,6 +152,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div id="account-menu" role="menu" aria-labelledby="account-menu-btn" hidden class="absolute right-0 mt-xs w-56 bg-surface border border-outline rounded-lg py-xs z-40 cool-card-shadow">
           <div class="px-md py-sm border-b border-table-divider">
             <p data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Carla Santos</p>
+            <p data-design-text-token="label-sm" class="font-label text-label-sm text-accent font-mono">@carla_s</p>
             <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">carla.santos@email.com</p>
           </div>
           <button id="sign-out-btn" type="button" role="menuitem" class="w-full text-left px-md py-sm text-destructive hover:bg-surface-subtle transition-colors">
@@ -162,7 +163,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </header>
 
     <!-- 2. Page Header Row -->
-    <div class="px-lg pt-lg flex items-center justify-between gap-sm">
+    <div class="shrink-0 px-lg pt-md flex items-center justify-between gap-sm">
       <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">My Outings</h1>
       <button id="new-outing-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-xs h-9 px-md rounded-md bg-primary text-surface transition-opacity duration-state-change ease-state-change hover:opacity-95 active:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0">
         <i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i>
@@ -171,7 +172,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </div>
 
     <!-- 3. Pill-Docked Navigation Switcher -->
-    <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="px-lg pt-md">
+    <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="shrink-0 px-lg pt-sm">
       <div role="tablist" aria-label="Outing status" class="grid grid-cols-2 bg-surface-subtle rounded-xl p-xs">
         <button role="tab" id="tab-active" aria-selected="true" aria-controls="panel-active" tabindex="0" class="py-sm text-center rounded-md bg-surface text-primary font-body text-body-sm font-semibold cool-pill-shadow transition-all duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span class="font-body text-body-sm font-semibold">Active <span class="tabular-nums text-label-md text-on-surface-muted ml-xs">3</span></span>
@@ -182,11 +183,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </div>
 
-    <!-- Main Scrollable Content -->
-    <main class="flex-1 px-lg pt-md pb-xl flex flex-col gap-md">
-      <div role="tabpanel" id="panel-active" aria-labelledby="tab-active" tabindex="0" class="flex flex-col gap-md">
+    <!-- Main Split Content (No full-page scroll; My Outings scrolls internally) -->
+    <main class="flex-1 min-h-0 px-lg pt-sm pb-md flex flex-col gap-md overflow-hidden">
+      <div role="tabpanel" id="panel-active" aria-labelledby="tab-active" tabindex="0" class="flex-1 min-h-0 flex flex-col gap-sm">
         <!-- 4. Compact Search Input -->
-        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative block">
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="relative block shrink-0">
           <span data-design-text-token="label-md" class="sr-only font-label text-label-md">Search outings</span>
           <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-md flex items-center text-on-surface-muted">
             <i data-lucide="search" class="w-4 h-4"></i>
@@ -194,8 +195,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <input type="search" placeholder="Search outings…" class="w-full h-10 pl-9 pr-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
         </label>
 
-        <!-- 5. Outing Card Stack -->
-        <div class="flex flex-col gap-sm">
+        <!-- 5. Scrollable Outing Card Stack -->
+        <div id="my-outings-scroll" class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-sm pr-0.5">
 
           <!-- Card 1: Moalboal Weekend -->
           <article data-outing-card data-href="../outing-overview/OutingOverview.html" role="link" tabindex="0" aria-label="Open Moalboal Weekend" class="group cursor-pointer bg-surface border border-outline rounded-xl p-md flex flex-col gap-md cool-card-shadow transition-all duration-state-change ease-state-change hover:border-accent/50 active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
@@ -214,7 +215,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <div class="grid grid-cols-2 gap-md pt-sm border-t border-table-divider">
               <div>
-                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Pot remaining</p>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Fund remaining</p>
                 <p class="font-body text-title-md font-bold text-on-surface tabular-nums mt-0.5">₱5,500.00</p>
               </div>
               <div class="pl-md border-l border-table-divider">
@@ -252,7 +253,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <div class="grid grid-cols-2 gap-md pt-sm border-t border-table-divider">
               <div>
-                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Pot remaining</p>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Fund remaining</p>
                 <p class="font-body text-title-md font-bold text-on-surface tabular-nums mt-0.5">S$320.00</p>
               </div>
               <div class="pl-md border-l border-table-divider">
@@ -293,7 +294,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <div class="grid grid-cols-2 gap-md pt-sm border-t border-table-divider">
               <div>
-                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Pot remaining</p>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Fund remaining</p>
                 <p class="font-body text-title-md font-bold text-on-surface tabular-nums mt-0.5">₱0.00</p>
               </div>
               <div class="pl-md border-l border-table-divider">
@@ -314,20 +315,96 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </footer>
           </article>
 
-        </div>
-
-        <!-- 6. Subtle Archive Helper Link -->
-        <div class="py-md text-center">
+        <!-- 6. Subtle Archive Helper Link (inside My Outings scroll container) -->
+        <div class="py-sm text-center">
           <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">
             2 archived outings · <button id="view-archived-link" type="button" class="text-accent hover:opacity-80 transition-opacity"><span class="font-label text-label-md font-semibold">View archived</span></button>
           </p>
         </div>
+        </div>
       </div>
 
       <!-- Archived Tab Panel (hidden by default) -->
-      <div role="tabpanel" id="panel-archived" aria-labelledby="tab-archived" tabindex="0" hidden class="bg-surface border border-outline rounded-xl p-lg text-center cool-card-shadow">
+      <div role="tabpanel" id="panel-archived" aria-labelledby="tab-archived" tabindex="0" hidden class="flex-1 min-h-0 overflow-y-auto bg-surface border border-outline rounded-xl p-lg text-center cool-card-shadow">
         <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted">2 archived outings.</p>
       </div>
+
+      <!-- 7. Joined Activities Section (pinned below My Outings so header is always visible) -->
+      <section id="joined-activities-section" class="shrink-0 pt-sm border-t border-table-divider flex flex-col gap-xs" aria-labelledby="joined-heading">
+        <div class="flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-xs">
+            <h2 id="joined-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Joined Activities</h2>
+            <span id="joined-count-badge" class="inline-flex items-center justify-center h-5 px-2 rounded-full bg-surface-subtle text-on-surface-muted font-label text-label-sm font-semibold tabular-nums">2</span>
+          </div>
+          <button id="toggle-joined-empty-btn" type="button" class="font-label text-label-sm font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded">
+            Preview empty
+          </button>
+        </div>
+
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
+          Outings where you were added as a member by another organizer.
+        </p>
+
+        <!-- Joined Activity Cards List (independently scrollable) -->
+        <div id="joined-activities-list" class="max-h-[195px] overflow-y-auto flex flex-col gap-sm pr-0.5">
+          <!-- Joined Card 1: Siargao Surf Trip -->
+          <article data-outing-card data-href="../outing-overview/OutingOverview.html" role="link" tabindex="0" aria-label="Open Siargao Surf Trip" class="group cursor-pointer bg-surface border border-outline rounded-xl p-md flex flex-col gap-sm cool-card-shadow transition-all duration-state-change ease-state-change hover:border-accent/50 active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="min-w-0">
+                <div class="flex items-center gap-xs">
+                  <h3 data-design-text-token="title-sm" class="font-title text-title-sm font-semibold text-on-surface truncate group-hover:text-accent transition-colors">Siargao Surf Trip</h3>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-muted/70 group-hover:text-accent group-hover:translate-x-0.5 transition-all shrink-0" aria-hidden="true"></i>
+                </div>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted mt-0.5">
+                  Organized by <span class="font-mono text-accent">@gab_t</span> · Dec 28–30, 2026
+                </p>
+              </div>
+              <span class="inline-flex items-center px-sm py-0.5 rounded-full bg-accent-container text-accent shrink-0">
+                <span class="font-label text-label-sm font-semibold">Active</span>
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-table-divider">
+              <span class="font-label text-label-sm text-on-surface-muted">6 members · Held by Gab in BPI</span>
+              <span class="font-label text-label-sm font-semibold text-accent">View details →</span>
+            </div>
+          </article>
+
+          <!-- Joined Card 2: Team Year-End Dinner -->
+          <article data-outing-card data-href="../outing-overview/OutingOverview.html" role="link" tabindex="0" aria-label="Open Team Year-End Dinner" class="group cursor-pointer bg-surface border border-outline rounded-xl p-md flex flex-col gap-sm cool-card-shadow transition-all duration-state-change ease-state-change hover:border-accent/50 active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <div class="flex items-start justify-between gap-sm">
+              <div class="min-w-0">
+                <div class="flex items-center gap-xs">
+                  <h3 data-design-text-token="title-sm" class="font-title text-title-sm font-semibold text-on-surface truncate group-hover:text-accent transition-colors">Team Year-End Dinner</h3>
+                  <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-muted/70 group-hover:text-accent group-hover:translate-x-0.5 transition-all shrink-0" aria-hidden="true"></i>
+                </div>
+                <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted mt-0.5">
+                  Organized by <span class="font-mono text-accent">@kevin_r</span> · Dec 12, 2026
+                </p>
+              </div>
+              <span class="inline-flex items-center px-sm py-0.5 rounded-full bg-positive-container text-positive shrink-0">
+                <span class="font-label text-label-sm font-semibold">Settled</span>
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-sm pt-xs border-t border-table-divider">
+              <span class="font-label text-label-sm text-on-surface-muted">8 members · All settled</span>
+              <span class="font-label text-label-sm font-semibold text-accent">View details →</span>
+            </div>
+          </article>
+        </div>
+
+        <!-- Empty State (shown when member has not joined any activities) -->
+        <div id="joined-empty-state" hidden class="bg-surface border border-dashed border-divider rounded-xl p-lg text-center flex flex-col items-center gap-xs">
+          <span class="w-10 h-10 rounded-full bg-surface-subtle text-on-surface-muted flex items-center justify-center mb-xs">
+            <i data-lucide="users" class="w-5 h-5" aria-hidden="true"></i>
+          </span>
+          <p data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">No joined activities yet</p>
+          <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted max-w-[260px]">
+            When an organizer adds <span class="font-mono text-on-surface">@carla_s</span> to an outing, it will appear here automatically.
+          </p>
+        </div>
+      </section>
     </main>
 
   </div>
@@ -401,6 +478,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     tabActive.addEventListener('click', () => activateTab(tabActive, tabArchived, panelActive, panelArchived));
     tabArchived.addEventListener('click', () => activateTab(tabArchived, tabActive, panelArchived, panelActive));
     document.getElementById('view-archived-link').addEventListener('click', () => activateTab(tabArchived, tabActive, panelArchived, panelActive));
+
+    // Joined Activities empty state preview toggle
+    const toggleJoinedEmptyBtn = document.getElementById('toggle-joined-empty-btn');
+    const joinedList = document.getElementById('joined-activities-list');
+    const joinedEmpty = document.getElementById('joined-empty-state');
+    const joinedBadge = document.getElementById('joined-count-badge');
+    toggleJoinedEmptyBtn.addEventListener('click', () => {
+      const showingEmpty = !joinedEmpty.hidden;
+      joinedEmpty.hidden = showingEmpty;
+      joinedList.hidden = !showingEmpty;
+      joinedBadge.textContent = showingEmpty ? '2' : '0';
+      toggleJoinedEmptyBtn.textContent = showingEmpty ? 'Preview empty' : 'Show joined';
+    });
 
     // Navigation
     document.getElementById('sign-out-btn').addEventListener('click', () => {

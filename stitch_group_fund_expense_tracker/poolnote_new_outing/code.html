@@ -218,41 +218,68 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </p>
         </div>
 
-        <!-- d. Starting Members Section (optional quick setup) -->
+        <!-- d. Starting Members Section (flexible: registered Poolnote users + name-only guests) -->
         <div class="flex flex-col gap-sm">
           <div class="flex items-center justify-between gap-sm">
-            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Members (optional)</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Members</span>
             <span id="member-count-label" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted tabular-nums">3 added</span>
           </div>
 
-          <div class="flex items-center gap-sm">
+          <!-- 2-Tab Member Mode Switcher -->
+          <div role="tablist" aria-label="Add member method" class="grid grid-cols-2 bg-surface-subtle rounded-lg p-1">
+            <button id="tab-search-users" type="button" role="tab" aria-selected="true" aria-controls="panel-search-users" class="py-1.5 text-center rounded-md bg-surface text-primary font-label text-label-md font-semibold cool-pill-shadow transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              Poolnote Users
+            </button>
+            <button id="tab-add-guest" type="button" role="tab" aria-selected="false" aria-controls="panel-add-guest" class="py-1.5 text-center rounded-md text-on-surface-muted font-label text-label-md hover:text-on-surface transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              Guest (No Account)
+            </button>
+          </div>
+
+          <!-- Tab 1: Search Registered Poolnote Users -->
+          <div id="panel-search-users" role="tabpanel" aria-labelledby="tab-search-users" class="relative flex flex-col gap-xs">
+            <div class="relative">
+              <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-md flex items-center text-on-surface-muted">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </span>
+              <input id="user-search-input" type="text" autocomplete="off" placeholder="Search @username or name…" class="w-full h-10 pl-9 pr-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+            </div>
+            <div id="user-search-results" hidden class="bg-surface border border-outline rounded-lg divide-y divide-table-divider shadow-md max-h-44 overflow-y-auto"></div>
+          </div>
+
+          <!-- Tab 2: Add Guest (Name Only, No Account) -->
+          <div id="panel-add-guest" role="tabpanel" aria-labelledby="tab-add-guest" hidden class="flex items-center gap-sm">
             <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex-1 block">
-              <span data-design-text-token="label-md" class="sr-only font-label text-label-md">Add friend&#39;s name</span>
-              <input id="new-member-input" type="text" placeholder="Add friend&#39;s name…" class="w-full h-10 px-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
+              <span data-design-text-token="label-md" class="sr-only font-label text-label-md">Guest name</span>
+              <input id="new-member-input" type="text" placeholder="Enter guest name (no account)…" class="w-full h-10 px-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none">
             </label>
             <button id="add-member-btn" type="button" class="inline-flex items-center justify-center h-10 px-lg rounded-md bg-accent-container border border-accent/35 text-accent hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0">
               <span class="font-label text-label-md font-semibold">Add</span>
             </button>
           </div>
 
-          <!-- Wrapping row of 3 removable member pills -->
+          <!-- Wrapping row of removable member pills (distinguishing registered vs guest) -->
           <div id="member-pills" class="flex flex-wrap items-center gap-sm">
-            <span class="inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface">
-              <span data-design-text-token="label-md" class="font-label text-label-md">Carla</span>
+            <span data-member-type="registered" class="inline-flex items-center gap-xs h-8 pl-sm pr-sm rounded-full bg-accent-container/70 border border-accent/30 text-primary">
+              <i data-lucide="badge-check" class="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md font-medium">Carla</span>
+              <span class="font-mono text-[11px] text-accent">@carla_s</span>
               <button type="button" aria-label="Remove Carla" class="remove-member-btn inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface">
                 <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
               </button>
             </span>
 
-            <span class="inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface">
-              <span data-design-text-token="label-md" class="font-label text-label-md">Kevin</span>
+            <span data-member-type="registered" class="inline-flex items-center gap-xs h-8 pl-sm pr-sm rounded-full bg-accent-container/70 border border-accent/30 text-primary">
+              <i data-lucide="badge-check" class="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true"></i>
+              <span data-design-text-token="label-md" class="font-label text-label-md font-medium">Kevin</span>
+              <span class="font-mono text-[11px] text-accent">@kevin_r</span>
               <button type="button" aria-label="Remove Kevin" class="remove-member-btn inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface">
                 <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
               </button>
             </span>
 
-            <span class="inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface">
+            <span data-member-type="guest" class="inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface">
               <span data-design-text-token="label-md" class="font-label text-label-md">Bea</span>
+              <span class="font-label text-[10px] font-semibold uppercase tracking-wide text-on-surface-muted bg-surface px-1.5 py-0.5 rounded border border-outline">Guest</span>
               <button type="button" aria-label="Remove Bea" class="remove-member-btn inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface">
                 <i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i>
               </button>
@@ -260,7 +287,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
 
           <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
-            You can add, rename, or remove friends anytime later.
+            Registered users get this outing in their Joined Activities automatically. Guests can view via share link.
           </p>
         </div>
 
@@ -300,18 +327,97 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         window.location.href = '../outing-overview/OutingOverview.html';
       });
 
+      const tabSearch = document.getElementById('tab-search-users');
+      const tabGuest = document.getElementById('tab-add-guest');
+      const panelSearch = document.getElementById('panel-search-users');
+      const panelGuest = document.getElementById('panel-add-guest');
+      const userSearchInput = document.getElementById('user-search-input');
+      const userSearchResults = document.getElementById('user-search-results');
       const pillsWrap = document.getElementById('member-pills');
       const countLabel = document.getElementById('member-count-label');
       const memberInput = document.getElementById('new-member-input');
+
+      const REGISTERED_USERS = [
+        { name: 'Gab', fullName: 'Gab Torres', username: '@gab_t' },
+        { name: 'Marco', fullName: 'Marco Diaz', username: '@marco_d' },
+        { name: 'Paolo', fullName: 'Paolo Villanueva', username: '@paolo_v' },
+        { name: 'Mika', fullName: 'Mika Lim', username: '@mika_l' },
+        { name: 'Vince', fullName: 'Vince Tan', username: '@vince_t' }
+      ];
+
+      function switchMemberTab(mode) {
+        const isSearch = mode === 'search';
+        tabSearch.setAttribute('aria-selected', String(isSearch));
+        tabGuest.setAttribute('aria-selected', String(!isSearch));
+        tabSearch.className = isSearch
+          ? 'py-1.5 text-center rounded-md bg-surface text-primary font-label text-label-md font-semibold cool-pill-shadow transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+          : 'py-1.5 text-center rounded-md text-on-surface-muted font-label text-label-md hover:text-on-surface transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+        tabGuest.className = !isSearch
+          ? 'py-1.5 text-center rounded-md bg-surface text-primary font-label text-label-md font-semibold cool-pill-shadow transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
+          : 'py-1.5 text-center rounded-md text-on-surface-muted font-label text-label-md hover:text-on-surface transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+        panelSearch.hidden = !isSearch;
+        panelGuest.hidden = isSearch;
+      }
+
+      tabSearch.addEventListener('click', () => switchMemberTab('search'));
+      tabGuest.addEventListener('click', () => switchMemberTab('guest'));
 
       function updateCount() {
         countLabel.textContent = `${pillsWrap.children.length} added`;
       }
 
+      function addRegisteredPill(user) {
+        const pill = document.createElement('span');
+        pill.setAttribute('data-member-type', 'registered');
+        pill.className = 'inline-flex items-center gap-xs h-8 pl-sm pr-sm rounded-full bg-accent-container/70 border border-accent/30 text-primary';
+        pill.innerHTML = `<i data-lucide="badge-check" class="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true"></i><span data-design-text-token="label-md" class="font-label text-label-md font-medium"></span><span class="font-mono text-[11px] text-accent"></span><button type="button" aria-label="Remove ${user.name}" class="remove-member-btn inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface"><i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i></button>`;
+        const spans = pill.querySelectorAll('span');
+        spans[0].textContent = user.name;
+        spans[1].textContent = user.username;
+        pillsWrap.appendChild(pill);
+        lucide.createIcons({ attrs: { 'stroke-width': '1.75' } });
+        updateCount();
+      }
+
+      function renderUserSearch(q) {
+        const query = q.trim().toLowerCase();
+        if (!query) {
+          userSearchResults.hidden = true;
+          return;
+        }
+        const matches = REGISTERED_USERS.filter(
+          (u) => u.name.toLowerCase().includes(query) || u.fullName.toLowerCase().includes(query) || u.username.toLowerCase().includes(query)
+        );
+        userSearchResults.innerHTML = '';
+        if (!matches.length) {
+          userSearchResults.innerHTML = '<div class="px-md py-sm font-body text-body-sm text-on-surface-muted">No Poolnote user found. Switch to <strong>Guest</strong> tab to add by name.</div>';
+          userSearchResults.hidden = false;
+          return;
+        }
+        matches.forEach((u) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full px-md py-sm flex items-center justify-between gap-sm text-left hover:bg-surface-subtle/60 transition-colors';
+          btn.innerHTML = `<div class="min-w-0"><p class="font-body text-body-sm font-medium text-on-surface truncate">${u.fullName}</p><p class="font-mono text-mono-sm text-accent">${u.username}</p></div><span class="font-label text-label-md font-semibold text-accent shrink-0">+ Add</span>`;
+          btn.addEventListener('click', () => {
+            addRegisteredPill(u);
+            userSearchInput.value = '';
+            userSearchResults.hidden = true;
+          });
+          userSearchResults.appendChild(btn);
+        });
+        userSearchResults.hidden = false;
+      }
+
+      userSearchInput.addEventListener('input', () => renderUserSearch(userSearchInput.value));
+      userSearchInput.addEventListener('focus', () => {
+        if (userSearchInput.value.trim()) renderUserSearch(userSearchInput.value);
+      });
+
       pillsWrap.addEventListener('click', (e) => {
         const btn = e.target.closest('.remove-member-btn');
         if (btn) {
-          btn.closest('span').remove();
+          btn.closest('span[data-member-type]').remove();
           updateCount();
         }
       });
@@ -320,8 +426,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         const name = memberInput.value.trim();
         if (!name) return;
         const pill = document.createElement('span');
+        pill.setAttribute('data-member-type', 'guest');
         pill.className = 'inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface';
-        pill.innerHTML = `<span data-design-text-token="label-md" class="font-label text-label-md"></span><button type="button" aria-label="Remove ${name}" class="remove-member-btn inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface"><i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i></button>`;
+        pill.innerHTML = `<span data-design-text-token="label-md" class="font-label text-label-md"></span><span class="font-label text-[10px] font-semibold uppercase tracking-wide text-on-surface-muted bg-surface px-1.5 py-0.5 rounded border border-outline">Guest</span><button type="button" aria-label="Remove ${name}" class="remove-member-btn inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface"><i data-lucide="x" class="w-3.5 h-3.5" aria-hidden="true"></i></button>`;
         pill.querySelector('span').textContent = name;
         pillsWrap.appendChild(pill);
         lucide.createIcons({ attrs: { 'stroke-width': '1.75' } });

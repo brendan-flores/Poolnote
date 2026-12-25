@@ -13,3 +13,6 @@ coverage/
 Thumbs.db
 *.tsbuildinfo
 next-env.d.ts
+
+# stitch design exports
+stitch_group_fund_expense_tracker/
