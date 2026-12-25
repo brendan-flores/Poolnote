@@ -5,23 +5,30 @@ import { PoolnoteLockup } from "@/components/brand/PoolnoteLogo";
 import { AuthForm, type AuthMode } from "@/components/auth/AuthForm";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
 
 export const dynamic = "force-dynamic";
 
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; signup?: string; error?: string }>;
 }) {
-  const { tab } = await searchParams;
+  const { tab, signup, error } = await searchParams;
   if (tab === "signup") redirect("/signup");
   const mode: AuthMode = tab === "forgot" ? "forgot" : "signin";
+  const notice =
+    signup === "created"
+      ? "Your account is ready. Sign in with your email and password."
+      : error === "email_not_confirmed"
+        ? "Please verify your email address before signing in."
+        : undefined;
 
   if (isSupabaseConfigured()) {
     try {
       const supabase = await createClient();
       const { data } = await supabase.auth.getUser();
-      if (data.user) redirect("/dashboard");
+      if (isConfirmedUser(data.user)) redirect("/dashboard");
     } catch {
       // fall through to login form
     }
@@ -40,7 +47,7 @@ export default async function LoginPage({
           </section>
 
           <Suspense>
-            <AuthForm mode={mode} />
+            <AuthForm mode={mode} notice={notice} />
           </Suspense>
 
           <aside className="mt-lg bg-table-row-alt border border-outline rounded-xl px-lg py-md flex items-start gap-md" aria-label="View-only link note">

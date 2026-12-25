@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { computeOutingLedger } from "@/lib/ledger";
+import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
 import { OutingWorkspace } from "@/components/outing/OutingWorkspace";
 import type {
   Contribution,
@@ -37,6 +38,7 @@ export default async function OutingPage({
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) redirect("/login");
+  if (!isConfirmedUser(userData.user)) redirect("/login?error=email_not_confirmed");
 
   const { data: outing, error: outingError } = await supabase
     .from("outings")

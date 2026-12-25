@@ -47,6 +47,16 @@ export function MemberStandingsTable({
     ? standings.find((s) => s.member.id === editingId) ?? null
     : null;
 
+  const rowActionable = !readOnly || Boolean(onMemberClick);
+
+  function activateRow(s: MemberStanding) {
+    if (readOnly) {
+      if (onMemberClick) onMemberClick(s.member.id);
+    } else {
+      openEditor(s);
+    }
+  }
+
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     const name = newName.trim();
@@ -134,94 +144,93 @@ export function MemberStandingsTable({
       )}
 
       <div className="bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
-        <table className="w-full border-collapse table-fixed">
-          <thead>
-            <tr className="bg-table-header border-b border-table-divider h-9">
-              <th scope="col" className="pl-md pr-xs text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[28%]">
-                MEMBER
-              </th>
-              <th scope="col" className="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">
-                IN
-              </th>
-              <th scope="col" className="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">
-                OUT
-              </th>
-              <th scope="col" className="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[18%]">
-                SHARE
-              </th>
-              <th scope="col" className="pl-xs pr-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[20%]">
-                NET
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-table-divider">
-            {standings.length === 0 && (
-              <tr>
-                <td colSpan={5} className="px-md py-md text-center font-label text-label-sm text-on-surface-muted">
-                  No members yet — add a friend above.
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse table-fixed min-w-[320px]">
+            <thead>
+              <tr className="bg-table-header border-b border-table-divider h-9">
+                <th scope="col" className="pl-md pr-xs text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[28%]">
+                  MEMBER
+                </th>
+                <th scope="col" className="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">
+                  IN
+                </th>
+                <th scope="col" className="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">
+                  OUT
+                </th>
+                <th scope="col" className="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[18%]">
+                  SHARE
+                </th>
+                <th scope="col" className="pl-xs pr-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[20%]">
+                  NET
+                </th>
               </tr>
-            )}
-            {standings.map((s, i) => {
-              const net = s.net_balance_cents;
-              const netClass =
-                net > 0 ? "text-positive" : net < 0 ? "text-warning" : "text-on-surface-muted";
-              const netText = formatMinor(net, currencyCode, { signed: true, compactWhole: true });
-              return (
-                <tr
-                  key={s.member.id}
-                  className={cn(
-                    "h-11 transition-colors",
-                    i % 2 === 0 ? "bg-surface" : "bg-table-row-alt",
-                    (onMemberClick || !readOnly) && "hover:bg-surface-subtle/40 cursor-pointer"
-                  )}
-                  onClick={() => {
-                    if (readOnly) {
-                      if (onMemberClick) onMemberClick(s.member.id);
-                    } else {
-                      openEditor(s);
-                    }
-                  }}
-                >
-                  <td className="pl-md pr-xs whitespace-nowrap">
-                    <div className="flex items-center gap-xs min-w-0">
-                      <MemberAvatar name={s.member.name} index={i} />
-                      {!readOnly ? (
-                        <button
-                          type="button"
-                          aria-label={`Edit ${s.member.name}`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openEditor(s);
-                          }}
-                          className="min-w-0 truncate text-left font-label text-label-md font-medium text-on-surface"
-                        >
-                          {s.member.name}
-                        </button>
-                      ) : (
-                        <span className="font-label text-label-md font-medium text-on-surface truncate">
-                          {s.member.name}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">
-                    {formatMinor(s.contributed_cents, currencyCode, { compactWhole: true })}
-                  </td>
-                  <td className="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">
-                    {formatMinor(s.out_of_pocket_paid_cents, currencyCode, { compactWhole: true })}
-                  </td>
-                  <td className="px-xs text-right font-label text-label-md text-on-surface-muted tabular-nums whitespace-nowrap">
-                    {formatMinor(s.total_share_cents, currencyCode, { compactWhole: true })}
-                  </td>
-                  <td className={cn("pl-xs pr-md text-right font-label text-label-md font-semibold tabular-nums whitespace-nowrap", netClass)}>
-                    {netText}
+            </thead>
+            <tbody className="divide-y divide-table-divider">
+              {standings.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="px-md py-md text-center font-label text-label-sm text-on-surface-muted">
+                    No members yet — add a friend above.
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              )}
+              {standings.map((s, i) => {
+                const net = s.net_balance_cents;
+                const netClass =
+                  net > 0 ? "text-positive" : net < 0 ? "text-warning" : "text-on-surface-muted";
+                const netText = formatMinor(net, currencyCode, { signed: true, compactWhole: true });
+                return (
+                  <tr
+                    key={s.member.id}
+                    className={cn(
+                      "h-11 transition-colors",
+                      i % 2 === 0 ? "bg-surface" : "bg-table-row-alt",
+                      rowActionable && "hover:bg-surface-subtle/40 cursor-pointer"
+                    )}
+                    onClick={() => activateRow(s)}
+                  >
+                    <td className="pl-md pr-xs whitespace-nowrap">
+                      {rowActionable ? (
+                        <button
+                          type="button"
+                          aria-label={readOnly ? s.member.name : `Edit ${s.member.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            activateRow(s);
+                          }}
+                          className="flex items-center gap-xs w-full min-w-0 text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        >
+                          <MemberAvatar name={s.member.name} index={i} />
+                          <span className="font-label text-label-md font-medium text-on-surface truncate">
+                            {s.member.name}
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-xs min-w-0">
+                          <MemberAvatar name={s.member.name} index={i} />
+                          <span className="font-label text-label-md font-medium text-on-surface truncate">
+                            {s.member.name}
+                          </span>
+                        </div>
+                      )}
+                    </td>
+                    <td className="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">
+                      {formatMinor(s.contributed_cents, currencyCode, { compactWhole: true })}
+                    </td>
+                    <td className="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">
+                      {formatMinor(s.out_of_pocket_paid_cents, currencyCode, { compactWhole: true })}
+                    </td>
+                    <td className="px-xs text-right font-label text-label-md text-on-surface-muted tabular-nums whitespace-nowrap">
+                      {formatMinor(s.total_share_cents, currencyCode, { compactWhole: true })}
+                    </td>
+                    <td className={cn("pl-xs pr-md text-right font-label text-label-md tabular-nums whitespace-nowrap", net !== 0 && "font-semibold", netClass)}>
+                      {netText}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
         <div className="bg-table-row-alt border-t border-table-divider px-md py-sm">
           <p className="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
             Net = (In + Out) − Share{readOnly ? "" : " · Tap row to edit"}

@@ -5,9 +5,10 @@ import Link from "next/link";
 import { ChevronRight, Copy, Link2, MoreHorizontal } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/Dropdown";
-import { formatMinor } from "@/lib/currency";
+import { formatMinor, getCurrencyPreset } from "@/lib/currency";
 import { formatShortDate } from "@/lib/dates";
 import { getOutingSettlementState } from "@/lib/outing-status";
+import type { CurrencyCode } from "@/types/database";
 import { ConfirmDialog } from "@/components/ui/FormModal";
 import { OutingFormModal } from "./OutingFormModal";
 import { setOutingArchived, setOutingSettled, deleteOuting } from "@/app/dashboard/actions";
@@ -31,6 +32,7 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
   const [copied, setCopied] = useState(false);
 
   const settlement = getOutingSettlementState(outing.settled_at, data.is_auto_settled);
+  const preset = getCurrencyPreset(outing.currency_code as CurrencyCode);
   const updated = formatShortDate(outing.updated_at.slice(0, 10));
 
   async function copyLink() {
@@ -124,7 +126,7 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
             <ChevronRight className="w-4 h-4 text-on-surface-muted/70 group-hover:text-accent group-hover:translate-x-0.5 transition-all shrink-0" aria-hidden="true" />
           </div>
           <p className="font-label text-label-sm text-on-surface-muted tabular-nums mt-0.5">
-            {data.member_count} member{data.member_count === 1 ? "" : "s"} · Updated {updated}
+            {outing.currency_code} ({preset.symbol}) · {data.member_count} member{data.member_count === 1 ? "" : "s"} · Updated {updated}
           </p>
         </div>
         <div className="relative z-10 shrink-0">
