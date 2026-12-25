@@ -66,12 +66,12 @@ const config: Config = {
         xl: "24px",
       },
       fontFamily: {
-        display: ['"Inter"', "sans-serif"],
-        headline: ['"Space Grotesk"', "sans-serif"],
-        title: ['"Space Grotesk"', "sans-serif"],
-        body: ['"Inter"', "sans-serif"],
-        label: ['"Inter"', "sans-serif"],
-        mono: ['"Red Hat Mono"', "monospace"],
+        display: ["var(--font-inter)", "sans-serif"],
+        headline: ["var(--font-space-grotesk)", "sans-serif"],
+        title: ["var(--font-space-grotesk)", "sans-serif"],
+        body: ["var(--font-inter)", "sans-serif"],
+        label: ["var(--font-inter)", "sans-serif"],
+        mono: ["var(--font-red-hat-mono)", "monospace"],
       },
       fontSize: {
         "display-lg": ["34px", { lineHeight: "40px", letterSpacing: "-0.025em", fontWeight: "700" }],

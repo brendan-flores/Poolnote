@@ -33,7 +33,7 @@ export default async function LoginPage({
         <main className="flex-1 px-lg pb-xl flex flex-col">
           <section className="pt-lg lg:pt-16 flex flex-col items-center text-center" aria-label="Poolnote">
             <h1 className="sr-only">Poolnote</h1>
-            <PoolnoteLockup className="h-10 w-auto" />
+            <PoolnoteLockup className="h-10 w-auto" preload />
             <p className="font-body text-body-md text-on-surface-muted mt-xs">
               Sign in to create and manage group outings.
             </p>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TicketMark } from "@/components/brand/PoolnoteLogo";
+import { TicketMark } from "@/components/brand/TicketMark";
 
 export default function NotFound() {
   return (

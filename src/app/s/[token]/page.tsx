@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { createAnonClient } from "@/lib/supabase/anon";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { PublicOutingView } from "./PublicOutingView";
@@ -21,7 +22,7 @@ interface PublicPayload {
   expense_splits: ExpenseSplit[];
 }
 
-async function fetchPublicOuting(token: string): Promise<PublicPayload | null> {
+const fetchPublicOuting = cache(async (token: string): Promise<PublicPayload | null> => {
   if (!isSupabaseConfigured()) return null;
   const supabase = createAnonClient();
   const { data, error } = await supabase.rpc("get_public_outing_by_token", {
@@ -29,7 +30,7 @@ async function fetchPublicOuting(token: string): Promise<PublicPayload | null> {
   });
   if (error || !data) return null;
   return data as PublicPayload;
-}
+});
 
 export async function generateMetadata({
   params,

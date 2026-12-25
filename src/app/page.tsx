@@ -26,7 +26,7 @@ export default async function LandingPage() {
         {/* Compact Midnight Slate brand header */}
         <header className="sticky top-0 z-30 bg-primary text-on-primary rounded-b-2xl px-lg py-md flex items-center justify-between gap-sm masthead-grid">
           <Link href="/" className="flex items-center gap-sm min-w-0">
-            <PoolnoteIconImage surface="dark" className="h-8 w-8" />
+            <PoolnoteIconImage surface="dark" className="h-8 w-8" preload />
             <span className="font-headline text-title-md font-bold tracking-wider text-on-primary uppercase truncate">
               POOLNOTE
             </span>
