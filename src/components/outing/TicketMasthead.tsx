@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ChevronLeft, Copy, ExternalLink, Link2, MoreHorizontal } from "lucide-react";
+import type { ReactNode } from "react";
+import { ChevronLeft, Copy, ExternalLink, Link2 } from "lucide-react";
 import { formatMinor, getCurrencyPreset } from "@/lib/currency";
-import { TicketMark } from "@/components/brand/PoolnoteLogo";
+import { TicketMark } from "@/components/brand/TicketMark";
 import type { CurrencyCode, OutingLedger } from "@/types/database";
 
 export type MastheadVariant = "overview" | "compact";
@@ -64,12 +65,13 @@ export function TicketMasthead({
   currencyCode,
   memberCount,
   isArchived,
+  isSettled,
   ledger,
   shareToken,
   copied,
   onCopy,
   onBack,
-  onOpenMenu,
+  optionsMenu,
 }: {
   variant: MastheadVariant;
   title: string;
@@ -78,12 +80,13 @@ export function TicketMasthead({
   currencySymbol: string;
   memberCount: number;
   isArchived: boolean;
+  isSettled?: boolean;
   ledger: OutingLedger;
   shareToken: string;
   copied: boolean;
   onCopy: () => void;
   onBack: () => void;
-  onOpenMenu: () => void;
+  optionsMenu?: ReactNode;
 }) {
   const preset = getCurrencyPreset(currencyCode);
   const metaPill = `${currencyCode} · ${preset.symbol}`;
@@ -108,15 +111,7 @@ export function TicketMasthead({
           </span>
         </div>
 
-        <button
-          type="button"
-          aria-label="Outing options"
-          aria-haspopup="menu"
-          onClick={onOpenMenu}
-          className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white/10 border border-white/15 text-on-primary hover:bg-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-        >
-          <MoreHorizontal className="w-5 h-5" />
-        </button>
+        {optionsMenu ?? <span className="w-9 h-9 shrink-0" aria-hidden="true" />}
       </div>
 
       {variant === "overview" ? (
@@ -137,6 +132,11 @@ export function TicketMasthead({
               {isArchived && (
                 <span className="inline-flex items-center px-sm py-xs rounded-md bg-white/10 border border-white/15 font-mono text-mono-sm text-masthead-muted">
                   Archived
+                </span>
+              )}
+              {isSettled && (
+                <span className="inline-flex items-center px-sm py-0.5 rounded-full bg-positive-container text-positive">
+                  <span className="font-label text-label-sm font-semibold">Settled</span>
                 </span>
               )}
             </div>

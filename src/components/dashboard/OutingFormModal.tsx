@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Link2, X } from "lucide-react";
-import { toast } from "sonner";
+import { Link2, X } from "lucide-react";
+import { DropdownSelect } from "@/components/ui/Dropdown";
+import { toast } from "@/lib/toast";
 import { FormModal } from "@/components/ui/FormModal";
 import { CURRENCY_PRESETS, CURRENCY_CODES } from "@/lib/currency";
 import type { CurrencyCode } from "@/types/database";
@@ -81,7 +82,6 @@ export function OutingFormModal({
     }
     toast.success(isEdit ? "Outing updated." : "Outing created.");
     onOpenChange(false);
-    router.refresh();
     if (!isEdit && result.id) router.push(`/outings/${result.id}`);
   }
 
@@ -143,27 +143,20 @@ export function OutingFormModal({
         </div>
 
         <div className="flex flex-col gap-xs">
-          <label htmlFor="outing-currency" className="font-label text-label-md text-on-surface-muted">
+          <label id="outing-currency-label" htmlFor="outing-currency" className="font-label text-label-md text-on-surface-muted">
             Currency
           </label>
-          <div className="relative">
-            <select
-              id="outing-currency"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-              className="w-full h-11 pl-md pr-xl rounded-md bg-surface border border-input-border font-body text-body-md text-on-surface appearance-none focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
-            >
-              {CURRENCY_CODES.map((code) => {
-                const p = CURRENCY_PRESETS[code];
-                return (
-                  <option key={code} value={code}>
-                    {code} — {p.name} ({p.symbol})
-                  </option>
-                );
-              })}
-            </select>
-            <ChevronDown className="w-4 h-4 text-on-surface-muted pointer-events-none absolute right-md top-1/2 -translate-y-1/2" />
-          </div>
+          <DropdownSelect
+            id="outing-currency"
+            value={currency}
+            onChange={setCurrency}
+            options={CURRENCY_CODES.map((code) => {
+              const p = CURRENCY_PRESETS[code];
+              return { value: code, label: `${code} — ${p.name} (${p.symbol})` };
+            })}
+            ariaLabelledBy="outing-currency-label"
+            size="md"
+          />
           <p className="font-label text-label-sm text-on-surface-muted">
             Defaults to PHP. Also supports USD, EUR, JPY, SGD, KRW, and AUD.
           </p>

@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ConfirmDialog } from "@/components/ui/FormModal";
 import { OutingFormModal } from "@/components/dashboard/OutingFormModal";
 import { regenerateShareToken } from "@/app/outings/[id]/actions";
-import { setOutingArchivedAction, deleteOutingAction } from "@/app/outings/[id]/settings-actions";
+import { setOutingArchivedAction, setOutingSettledAction, deleteOutingAction } from "@/app/outings/[id]/settings-actions";
+import { formatMinor } from "@/lib/currency";
 import type { CurrencyCode } from "@/types/database";
 
-export type SettingsTarget = "edit" | "regenerate" | "archive" | "delete" | null;
+export type SettingsTarget = "edit" | "regenerate" | "settle" | "unsettle" | "archive" | "delete" | null;
 
 export function OutingSettingsModal({
   target,
@@ -24,6 +25,8 @@ export function OutingSettingsModal({
     description: string | null;
     currency_code: CurrencyCode;
     is_archived: boolean;
+    settled_at: string | null;
+    pot_remaining_cents: number;
   };
 }) {
   const router = useRouter();
@@ -36,7 +39,6 @@ export function OutingSettingsModal({
     if (!res.ok) { toast.error(res.error); return; }
     toast.success("Share link regenerated. The old link no longer works.");
     onClose();
-    router.refresh();
   }
 
   async function handleArchive() {
@@ -46,7 +48,33 @@ export function OutingSettingsModal({
     if (!res.ok) { toast.error(res.error); return; }
     toast.success(outing.is_archived ? "Outing unarchived." : "Outing archived.");
     onClose();
-    router.refresh();
+  }
+
+  async function handleSettle() {
+    setPending(true);
+    const res = await setOutingSettledAction(outing.id, true);
+    setPending(false);
+    if (!res.ok) { toast.error(res.error); return; }
+    onClose();
+    toast.success("Outing marked as settled", {
+      action: {
+        label: "Undo",
+        onClick: async () => {
+          const undo = await setOutingSettledAction(outing.id, false);
+          if (!undo.ok) toast.error(undo.error);
+          else toast.success("Settlement undone");
+        },
+      },
+    });
+  }
+
+  async function handleUnsettle() {
+    setPending(true);
+    const res = await setOutingSettledAction(outing.id, false);
+    setPending(false);
+    if (!res.ok) { toast.error(res.error); return; }
+    onClose();
+    toast.success("Settlement undone");
   }
 
   async function handleDelete() {
@@ -57,7 +85,6 @@ export function OutingSettingsModal({
     toast.success("Outing deleted.");
     onClose();
     router.push("/dashboard");
-    router.refresh();
   }
 
   return (
@@ -83,6 +110,40 @@ export function OutingSettingsModal({
         pending={pending}
         onConfirm={handleRegenerate}
         body="The current view-only link will immediately stop working for anyone who has it. A new link will be generated."
+      />
+
+      <ConfirmDialog
+        open={target === "settle"}
+        onOpenChange={(o) => !o && onClose()}
+        title="Mark as settled?"
+        confirmLabel="Mark as Settled"
+        pending={pending}
+        onConfirm={handleSettle}
+        body={
+          <>
+            This flags <span className="font-semibold text-on-surface">{outing.title}</span> as settled.
+            Pot remaining is currently{" "}
+            <span className="font-semibold text-on-surface tabular-nums">
+              {formatMinor(outing.pot_remaining_cents, outing.currency_code)}
+            </span>{" "}
+            — member balances are not changed, no ledger entries are affected, and you can undo this anytime.
+          </>
+        }
+      />
+
+      <ConfirmDialog
+        open={target === "unsettle"}
+        onOpenChange={(o) => !o && onClose()}
+        title="Undo settlement?"
+        confirmLabel="Undo Settlement"
+        pending={pending}
+        onConfirm={handleUnsettle}
+        body={
+          <>
+            <span className="font-semibold text-on-surface">{outing.title}</span> will no longer show the
+            Settled badge unless its balances fully reconcile on their own. Ledger entries are not changed.
+          </>
+        }
       />
 
       <ConfirmDialog

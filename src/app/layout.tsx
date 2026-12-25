@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk, Red_Hat_Mono } from "next/font/google";
-import { Toaster } from "sonner";
+import { AppToaster } from "@/components/ui/Toaster";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -24,7 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} ${redHatMono.variable}`}>
       <body className="bg-canvas text-on-surface font-body antialiased">
         {children}
-        <Toaster position="bottom-center" richColors={false} toastOptions={{ style: { fontFamily: "var(--font-inter), sans-serif" } }} />
+        <AppToaster />
       </body>
     </html>
   );

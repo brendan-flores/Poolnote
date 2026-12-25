@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Calendar, CheckCircle2, ChevronDown } from "lucide-react";
-import { toast } from "sonner";
+import { Calendar, CheckCircle2 } from "lucide-react";
+import { DropdownSelect } from "@/components/ui/Dropdown";
+import { toast } from "@/lib/toast";
 import { FormModal } from "@/components/ui/FormModal";
 import { formatMinor, getCurrencyPreset, parseMajorToMinor } from "@/lib/currency";
 import { currentLocalDateISO, isValidISODate } from "@/lib/dates";
@@ -39,7 +39,6 @@ export function ContributionModal({
   potCashRemainingCents: number;
   existing?: Contribution | null;
 }) {
-  const router = useRouter();
   const preset = getCurrencyPreset(currencyCode);
   const isEdit = Boolean(existing);
 
@@ -111,7 +110,6 @@ export function ContributionModal({
     if (!res.ok) { setError(res.error); return; }
     toast.success(isEdit ? "Contribution updated." : "Contribution added.");
     onOpenChange(false);
-    router.refresh();
   }
 
   return (
@@ -143,19 +141,15 @@ export function ContributionModal({
       <form onSubmit={handleSubmit} className="flex flex-col gap-lg">
         {/* Member selector */}
         <div className="flex flex-col gap-xs">
-          <span className="font-label text-label-md text-on-surface-muted">Member</span>
-          <div className="relative">
-            <select
-              value={memberId}
-              onChange={(e) => setMemberId(e.target.value)}
-              className="w-full h-11 pl-md pr-xl rounded-md bg-surface border border-input-border font-body text-body-md text-on-surface appearance-none focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
-            >
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-            <ChevronDown className="w-4 h-4 text-on-surface-muted pointer-events-none absolute right-md top-1/2 -translate-y-1/2" />
-          </div>
+          <label id="contribution-member-label" htmlFor="contribution-member" className="font-label text-label-md text-on-surface-muted">Member</label>
+          <DropdownSelect
+            id="contribution-member"
+            value={memberId}
+            onChange={setMemberId}
+            options={members.map((m) => ({ value: m.id, label: m.name }))}
+            ariaLabelledBy="contribution-member-label"
+            size="md"
+          />
           {standing && (
             <p className="font-label text-label-sm text-on-surface-muted tabular-nums">
               In {formatMinor(standing.contributed_cents, currencyCode)} · Share{" "}

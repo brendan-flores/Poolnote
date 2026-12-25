@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ArrowLeft } from "lucide-react";
 import { PoolnoteLockup } from "@/components/brand/PoolnoteLogo";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -60,7 +60,7 @@ export default function UpdatePasswordPage() {
         </header>
         <main className="flex-1 px-lg pb-xl flex flex-col">
           <section className="mt-md flex flex-col items-center text-center">
-            <PoolnoteLockup className="h-10 w-auto" />
+            <PoolnoteLockup className="h-10 w-auto" preload />
             <h1 className="font-headline text-headline-md text-on-surface mt-md">Set a new password</h1>
             <p className="font-body text-body-md text-on-surface-muted mt-xs">
               Choose a new password for your Poolnote account.

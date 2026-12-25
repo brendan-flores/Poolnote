@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Calendar, CheckCircle2, ChevronDown, AlertTriangle } from "lucide-react";
-import { toast } from "sonner";
+import { Calendar, CheckCircle2, AlertTriangle } from "lucide-react";
+import { DropdownSelect } from "@/components/ui/Dropdown";
+import { toast } from "@/lib/toast";
 import { FormModal } from "@/components/ui/FormModal";
 import { formatMinor, getCurrencyPreset, parseMajorToMinor } from "@/lib/currency";
 import { currentLocalDateISO, isValidISODate } from "@/lib/dates";
@@ -48,7 +48,6 @@ export function ExpenseModal({
   splits: ExpenseSplit[];
   existing?: Expense | null;
 }) {
-  const router = useRouter();
   const preset = getCurrencyPreset(currencyCode);
   const isEdit = Boolean(existing);
   const sortedMembers = useMemo(
@@ -238,7 +237,6 @@ export function ExpenseModal({
     if (!res.ok) { setError(res.error); return; }
     toast.success(isEdit ? "Expense updated." : "Expense added.");
     onOpenChange(false);
-    router.refresh();
   }
 
   if (members.length === 0) {
@@ -312,18 +310,15 @@ export function ExpenseModal({
         {/* Category & Date */}
         <div className="grid grid-cols-2 gap-md">
           <div className="flex flex-col gap-xs">
-            <label htmlFor="expense-category" className="font-label text-label-md text-on-surface-muted">Category</label>
-            <div className="relative">
-              <select
-                id="expense-category"
-                value={category}
-                onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                className="w-full h-11 pl-md pr-xl rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface appearance-none focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
-              >
-                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-              <ChevronDown className="w-4 h-4 text-on-surface-muted pointer-events-none absolute right-md top-1/2 -translate-y-1/2" />
-            </div>
+            <label id="expense-category-label" htmlFor="expense-category" className="font-label text-label-md text-on-surface-muted">Category</label>
+            <DropdownSelect
+              id="expense-category"
+              value={category}
+              onChange={(v) => setCategory(v as ExpenseCategory)}
+              options={CATEGORIES.map((c) => ({ value: c, label: c }))}
+              ariaLabelledBy="expense-category-label"
+              size="md"
+            />
           </div>
           <div className="flex flex-col gap-xs">
             <label htmlFor="expense-date" className="font-label text-label-md text-on-surface-muted">Date</label>
@@ -370,19 +365,13 @@ export function ExpenseModal({
           </div>
           {paidBy !== "" && (
             <div className="flex flex-col gap-xs">
-              <div className="relative">
-                <select
-                  value={paidBy}
-                  onChange={(e) => setPaidBy(e.target.value)}
-                  aria-label="Select member who paid"
-                  className="w-full h-11 pl-md pr-xl rounded-md bg-surface border border-input-border font-body text-body-md text-on-surface appearance-none focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
-                >
-                  {sortedMembers.map((m) => (
-                    <option key={m.id} value={m.id}>{m.name}</option>
-                  ))}
-                </select>
-                <ChevronDown className="w-4 h-4 text-on-surface-muted pointer-events-none absolute right-md top-1/2 -translate-y-1/2" />
-              </div>
+              <DropdownSelect
+                value={paidBy}
+                onChange={setPaidBy}
+                options={sortedMembers.map((m) => ({ value: m.id, label: m.name }))}
+                ariaLabel="Select member who paid"
+                size="md"
+              />
               <p className="font-label text-label-sm text-pot-accent-text flex items-center gap-xs px-xs">
                 <span className="w-2 h-2 rounded-full bg-pot-accent shrink-0" />
                 <span>{members.find((m) => m.id === paidBy)?.name ?? "Member"} will be credited for reimbursement.</span>

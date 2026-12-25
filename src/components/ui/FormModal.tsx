@@ -29,6 +29,38 @@ export function FormModal({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-primary/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
         <DialogPrimitive.Content
+          onPointerDownOutside={(event) => {
+            if (
+              (event.target as Element | null)?.closest?.(
+                '[data-dropdown-portal="true"], [data-sonner-toast], [data-sonner-toaster]'
+              )
+            ) {
+              event.preventDefault();
+            }
+          }}
+          onInteractOutside={(event) => {
+            if (
+              (event.target as Element | null)?.closest?.(
+                '[data-dropdown-portal="true"], [data-sonner-toast], [data-sonner-toaster]'
+              )
+            ) {
+              event.preventDefault();
+            }
+          }}
+          onFocusOutside={(event) => {
+            if (
+              (event.target as Element | null)?.closest?.(
+                '[data-dropdown-portal="true"], [data-sonner-toast], [data-sonner-toaster]'
+              )
+            ) {
+              event.preventDefault();
+            }
+          }}
+          onEscapeKeyDown={(event) => {
+            if (document.querySelector('[data-dropdown-portal="true"]')) {
+              event.preventDefault();
+            }
+          }}
           className={cn(
             "fixed z-50 bg-surface border-outline flex flex-col",
             // mobile: bottom sheet hugging content

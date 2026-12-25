@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { DropdownSelect } from "@/components/ui/Dropdown";
 import { formatMinor } from "@/lib/currency";
 import { formatUpperDate, formatShortDate } from "@/lib/dates";
+import { paymentMethodLabel } from "@/lib/payment-methods";
 import type {
   Contribution,
   CurrencyCode,
@@ -11,9 +13,7 @@ import type {
   ExpenseSplit,
   OutingMember,
 } from "@/types/database";
-import { ConfirmDialog } from "@/components/ui/FormModal";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
 
 type Entry =
   | { kind: "expense"; date: string; created: string; expense: Expense }
@@ -36,7 +36,7 @@ export function LedgerView({
   onClearMemberFilter,
   onEditExpense,
   onEditContribution,
-  onDeleteEntry,
+  onRequestDelete,
 }: {
   outingId: string;
   members: OutingMember[];
@@ -49,17 +49,12 @@ export function LedgerView({
   onClearMemberFilter: () => void;
   onEditExpense?: (expense: Expense) => void;
   onEditContribution?: (contribution: Contribution) => void;
-  onDeleteEntry?: (
-    kind: "expense" | "contribution",
-    id: string
-  ) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onRequestDelete?: (kind: "expense" | "contribution", id: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [memberId, setMemberId] = useState<string>(memberFilter ?? "all");
   const [typeFilter, setTypeFilter] = useState<"all" | "expenses" | "in">("all");
   const [expanded, setExpanded] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Entry | null>(null);
-  const [deletePending, setDeletePending] = useState(false);
 
   const memberName = useMemo(() => {
     const m = new Map(members.map((x) => [x.id, x.name]));
@@ -99,28 +94,35 @@ export function LedgerView({
     return list.sort((a, b) => (a.date === b.date ? b.created.localeCompare(a.created) : b.date.localeCompare(a.date)));
   }, [contributions, expenses]);
 
-  const memberMatches = (entry: Entry, mid: string) => {
-    if (mid === "all") return true;
-    if (entry.kind === "contribution") return entry.contribution.member_id === mid;
-    const e = entry.expense;
-    if (e.paid_by_member_id === mid) return true;
-    return (splitsByExpense.get(e.id) ?? []).some((s) => s.member_id === mid);
-  };
+  const memberMatches = useCallback(
+    (entry: Entry, mid: string) => {
+      if (mid === "all") return true;
+      if (entry.kind === "contribution") return entry.contribution.member_id === mid;
+      const e = entry.expense;
+      if (e.paid_by_member_id === mid) return true;
+      return (splitsByExpense.get(e.id) ?? []).some((s) => s.member_id === mid);
+    },
+    [splitsByExpense]
+  );
 
   const q = query.trim().toLowerCase();
-  const filtered = entries.filter((entry) => {
-    if (!memberMatches(entry, memberId)) return false;
-    if (typeFilter === "expenses" && entry.kind !== "expense") return false;
-    if (typeFilter === "in" && entry.kind !== "contribution") return false;
-    if (q) {
-      const hay =
-        entry.kind === "expense"
-          ? [entry.expense.title, entry.expense.category, entry.expense.note ?? "", memberName(entry.expense.paid_by_member_id)]
-          : [memberName(entry.contribution.member_id), entry.contribution.payment_method, entry.contribution.note ?? ""];
-      if (!hay.some((h) => h.toLowerCase().includes(q))) return false;
-    }
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      entries.filter((entry) => {
+        if (!memberMatches(entry, memberId)) return false;
+        if (typeFilter === "expenses" && entry.kind !== "expense") return false;
+        if (typeFilter === "in" && entry.kind !== "contribution") return false;
+        if (q) {
+          const hay =
+            entry.kind === "expense"
+              ? [entry.expense.title, entry.expense.category, entry.expense.note ?? "", memberName(entry.expense.paid_by_member_id)]
+              : [memberName(entry.contribution.member_id), entry.contribution.payment_method, entry.contribution.note ?? ""];
+          if (!hay.some((h) => h.toLowerCase().includes(q))) return false;
+        }
+        return true;
+      }),
+    [entries, memberMatches, memberId, typeFilter, q, memberName]
+  );
 
   // group by date
   const groups = useMemo(() => {
@@ -133,34 +135,28 @@ export function LedgerView({
     return [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   }, [filtered]);
 
-  const filteredIn = filtered
-    .filter((e) => e.kind === "contribution")
-    .reduce((s, e) => s + (e.kind === "contribution" ? e.contribution.amount_cents : 0), 0);
-  const filteredSpent = filtered
-    .filter((e) => e.kind === "expense")
-    .reduce((s, e) => s + (e.kind === "expense" ? e.expense.amount_cents : 0), 0);
+  const filteredIn = useMemo(
+    () =>
+      filtered.reduce((s, e) => s + (e.kind === "contribution" ? e.contribution.amount_cents : 0), 0),
+    [filtered]
+  );
+  const filteredSpent = useMemo(
+    () =>
+      filtered.reduce((s, e) => s + (e.kind === "expense" ? e.expense.amount_cents : 0), 0),
+    [filtered]
+  );
 
-  const counts = {
-    all: entries.length,
-    expenses: entries.filter((e) => e.kind === "expense").length,
-    in: entries.filter((e) => e.kind === "contribution").length,
-  };
+  const counts = useMemo(
+    () => ({
+      all: entries.length,
+      expenses: entries.reduce((n, e) => n + (e.kind === "expense" ? 1 : 0), 0),
+      in: entries.reduce((n, e) => n + (e.kind === "contribution" ? 1 : 0), 0),
+    }),
+    [entries]
+  );
 
-  async function handleDelete() {
-    if (!deleteTarget || !onDeleteEntry) return;
-    setDeletePending(true);
-    const res =
-      deleteTarget.kind === "expense"
-        ? await onDeleteEntry("expense", deleteTarget.expense.id)
-        : await onDeleteEntry("contribution", deleteTarget.contribution.id);
-    setDeletePending(false);
-    if (!res.ok) {
-      toast.error(res.error);
-      return;
-    }
-    toast.success("Entry deleted.");
-    setDeleteTarget(null);
-    setExpanded(null);
+  function requestDelete(entry: Entry) {
+    onRequestDelete?.(entry.kind, entry.kind === "expense" ? entry.expense.id : entry.contribution.id);
   }
 
   function entryTitle(entry: Entry) {
@@ -178,7 +174,7 @@ export function LedgerView({
   }
 
   function sourceLabel(entry: Entry) {
-    if (entry.kind === "contribution") return entry.contribution.payment_method;
+    if (entry.kind === "contribution") return paymentMethodLabel(entry.contribution.payment_method);
     const e = entry.expense;
     return e.paid_by_member_id === null ? "Pot" : memberName(e.paid_by_member_id);
   }
@@ -217,20 +213,21 @@ export function LedgerView({
               className="w-full h-10 pl-9 pr-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
             />
           </label>
-          <div className="relative shrink-0">
-            <select
-              value={memberId}
-              onChange={(e) => setMemberId(e.target.value)}
-              aria-label="Filter by member"
-              className="h-10 pl-md pr-xl rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface appearance-none focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
-            >
-              <option value="all">All members</option>
-              {members.map((m) => (
-                <option key={m.id} value={m.id}>{m.name}</option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-on-surface-muted pointer-events-none absolute right-md top-1/2 -translate-y-1/2" />
-          </div>
+          <DropdownSelect
+            value={memberId}
+            onChange={setMemberId}
+            options={[
+              { value: "all", label: "All members" },
+              ...members.map((m) => ({ value: m.id, label: m.name })),
+            ]}
+            ariaLabel="Filter by member"
+            size="sm"
+            align="end"
+            matchTriggerWidth={false}
+            minMenuWidth={180}
+            className="w-36 sm:w-44"
+            menuClassName="w-56"
+          />
         </div>
 
         <div className="flex items-center gap-sm">
@@ -275,9 +272,8 @@ export function LedgerView({
       </section>
 
       {/* Mobile ledger table */}
-      <div className="lg:hidden bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse table-fixed min-w-[320px]">
+      <div className="xl:hidden bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
+        <table className="w-full border-collapse table-fixed">
             <thead>
               <tr className="bg-table-header border-b border-outline h-9">
                 <th scope="col" className="pl-md pr-xs text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[41%]">ENTRY</th>
@@ -306,7 +302,7 @@ export function LedgerView({
                   splitsByExpense={splitsByExpense}
                   currencyCode={currencyCode}
                   readOnly={readOnly}
-                  onDelete={setDeleteTarget}
+                  onDelete={requestDelete}
                   onEditExpense={onEditExpense}
                   onEditContribution={onEditContribution}
                 />
@@ -327,22 +323,20 @@ export function LedgerView({
               )}
             </tbody>
           </table>
-        </div>
         <LedgerLegend />
       </div>
 
       {/* Desktop ledger table */}
-      <div className="hidden lg:block bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse min-w-[720px]">
+      <div className="hidden xl:block bg-surface border border-outline rounded-xl overflow-hidden cool-card-shadow">
+        <table className="w-full border-collapse table-fixed">
             <thead>
               <tr className="bg-table-header border-b border-outline h-9">
-                <th scope="col" className="pl-lg pr-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[16%]">DATE</th>
+                <th scope="col" className="pl-lg pr-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[12%]">DATE</th>
                 <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[24%]">ENTRY</th>
-                <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[18%]">SOURCE / METHOD</th>
-                <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[22%]">SPLIT</th>
+                <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[16%]">SOURCE / METHOD</th>
+                <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[21%]">SPLIT</th>
                 <th scope="col" className="px-sm text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[12%]">AMOUNT</th>
-                <th scope="col" className="pl-sm pr-lg text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[8%]">ACTIONS</th>
+                <th scope="col" className="pl-sm pr-lg text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[15%]">ACTIONS</th>
               </tr>
             </thead>
             <tbody>
@@ -366,7 +360,7 @@ export function LedgerView({
                   splitsByExpense={splitsByExpense}
                   currencyCode={currencyCode}
                   readOnly={readOnly}
-                  onDelete={setDeleteTarget}
+                  onDelete={requestDelete}
                   onEditExpense={onEditExpense}
                   onEditContribution={onEditContribution}
                 />
@@ -387,19 +381,8 @@ export function LedgerView({
               )}
             </tbody>
           </table>
-        </div>
         <LedgerLegend />
       </div>
-
-      <ConfirmDialog
-        open={deleteTarget !== null}
-        onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title={deleteTarget?.kind === "expense" ? "Delete expense?" : "Delete contribution?"}
-        confirmLabel="Delete"
-        pending={deletePending}
-        onConfirm={handleDelete}
-        body="This entry will be removed and standings will be recalculated."
-      />
     </div>
   );
 }
@@ -471,11 +454,12 @@ function DesktopGroupRows({ date, entries, ...ctx }: { date: string; entries: En
   );
 }
 
-function ExpandButton({ expanded, onClick, label }: { expanded: boolean; onClick: () => void; label: string }) {
+function ExpandButton({ expanded, onClick, label, controls }: { expanded: boolean; onClick: () => void; label: string; controls?: string }) {
   return (
     <button
       type="button"
       aria-expanded={expanded}
+      aria-controls={controls}
       aria-label={label}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
       className="inline-flex items-center justify-center w-5 h-5 rounded-sm text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface shrink-0"
@@ -494,9 +478,10 @@ function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
         .sort((a, b) => (ctx.memberIndex.get(a.id) ?? 0) - (ctx.memberIndex.get(b.id) ?? 0))
     : [];
   const splitSum = splitRows.reduce((s, r) => s + r.share, 0);
+  const drawerId = `ledger-drawer-mobile-${ctx.entryKey(entry)}`;
 
   return (
-    <tr className="bg-table-row-alt border-b border-outline">
+    <tr id={drawerId} className="bg-table-row-alt border-b border-outline">
       <td colSpan={isExpense && splitRows.length > 0 ? 3 : 3} className="px-md py-md">
         <div className="flex flex-col gap-sm">
           {isExpense ? (
@@ -509,17 +494,17 @@ function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
               </p>
               {splitRows.length > 0 && (
                 <div className="rounded-md bg-surface border border-table-divider overflow-hidden">
-                  <table className="w-full border-collapse">
+                  <table className="w-full border-collapse table-fixed">
                     <thead>
                       <tr className="bg-table-header border-b border-table-divider h-8">
-                        <th scope="col" className="px-md text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">MEMBER</th>
-                        <th scope="col" className="px-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">SHARE</th>
+                        <th scope="col" className="px-md text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[65%]">MEMBER</th>
+                        <th scope="col" className="px-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[35%]">SHARE</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-table-divider">
                       {splitRows.map((r, i) => (
                         <tr key={r.id} className={cn("h-9", i % 2 === 1 && "bg-table-row-alt")}>
-                          <td className="px-md font-body text-body-sm text-on-surface whitespace-nowrap">{r.name}</td>
+                          <td className="px-md font-body text-body-sm text-on-surface truncate">{r.name}</td>
                           <td className="px-md text-right font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
                             {formatMinor(r.share, ctx.currencyCode)}
                           </td>
@@ -532,7 +517,7 @@ function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
             </>
           ) : (
             <p className="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
-              {entry.contribution.payment_method} · {formatShortDate(entry.contribution.contributed_at)}
+              {paymentMethodLabel(entry.contribution.payment_method)} · {formatShortDate(entry.contribution.contributed_at)}
               {entry.contribution.note ? ` · ${entry.contribution.note}` : ""}
             </p>
           )}
@@ -575,6 +560,7 @@ function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
 
 function MobileEntryRows({ entry, alt, last, ...ctx }: { entry: Entry; alt: boolean; last: boolean } & RowCtx) {
   const key = ctx.entryKey(entry);
+  const drawerId = `ledger-drawer-mobile-${key}`;
   const isOpen = ctx.expanded === key;
   const amount = ctx.entryAmount(entry);
   const amtClass = ctx.entryAmountClass(entry);
@@ -594,9 +580,9 @@ function MobileEntryRows({ entry, alt, last, ...ctx }: { entry: Entry; alt: bool
           {ctx.entryTitle(entry)}
         </td>
         <td className="px-xs whitespace-nowrap">
-          <span className="inline-flex items-center gap-xs font-label text-label-md text-on-surface">
+          <span className="flex min-w-0 items-center gap-xs font-label text-label-md text-on-surface">
             <span className={cn("w-2 h-2 rounded-full shrink-0", ctx.sourceDot(entry))} aria-hidden="true" />
-            <span className="truncate max-w-[90px]">{src}</span>
+            <span className="min-w-0 truncate">{src}</span>
           </span>
         </td>
         <td className="pl-xs pr-md text-right whitespace-nowrap">
@@ -605,7 +591,7 @@ function MobileEntryRows({ entry, alt, last, ...ctx }: { entry: Entry; alt: bool
               {amount < 0 ? "−" : amount > 0 ? "+" : ""}
               {formatMinor(Math.abs(amount), ctx.currencyCode)}
             </span>
-            <ExpandButton expanded={isOpen} onClick={() => ctx.setExpanded(isOpen ? null : key)} label={`Toggle ${ctx.entryTitle(entry)} details`} />
+            <ExpandButton expanded={isOpen} onClick={() => ctx.setExpanded(isOpen ? null : key)} label={`Toggle ${ctx.entryTitle(entry)} details`} controls={drawerId} />
           </div>
         </td>
       </tr>
@@ -616,6 +602,7 @@ function MobileEntryRows({ entry, alt, last, ...ctx }: { entry: Entry; alt: bool
 
 function DesktopEntryRows({ entry, alt, ...ctx }: { entry: Entry; alt: boolean } & RowCtx) {
   const key = ctx.entryKey(entry);
+  const drawerId = `ledger-drawer-desktop-${key}`;
   const isOpen = ctx.expanded === key;
   const amount = ctx.entryAmount(entry);
   const amtClass = ctx.entryAmountClass(entry);
@@ -635,9 +622,9 @@ function DesktopEntryRows({ entry, alt, ...ctx }: { entry: Entry; alt: boolean }
           {ctx.entryTitle(entry)}
         </td>
         <td className="px-sm whitespace-nowrap">
-          <span className="inline-flex items-center gap-xs font-label text-label-md text-on-surface">
+          <span className="flex min-w-0 items-center gap-xs font-label text-label-md text-on-surface">
             <span className={cn("w-2 h-2 rounded-full shrink-0", ctx.sourceDot(entry))} aria-hidden="true" />
-            <span className="truncate max-w-[110px]">{src}</span>
+            <span className="min-w-0 truncate">{src}</span>
           </span>
         </td>
         <td className="px-sm font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
@@ -673,7 +660,7 @@ function DesktopEntryRows({ entry, alt, ...ctx }: { entry: Entry; alt: boolean }
                 </button>
               </>
             )}
-            <ExpandButton expanded={isOpen} onClick={() => ctx.setExpanded(isOpen ? null : key)} label={`Toggle ${ctx.entryTitle(entry)} details`} />
+            <ExpandButton expanded={isOpen} onClick={() => ctx.setExpanded(isOpen ? null : key)} label={`Toggle ${ctx.entryTitle(entry)} details`} controls={drawerId} />
           </div>
         </td>
       </tr>
@@ -692,9 +679,10 @@ function DetailDrawerDesktop({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
         .sort((a, b) => (ctx.memberIndex.get(a.id) ?? 0) - (ctx.memberIndex.get(b.id) ?? 0))
     : [];
   const splitSum = splitRows.reduce((s, r) => s + r.share, 0);
+  const drawerId = `ledger-drawer-desktop-${ctx.entryKey(entry)}`;
 
   return (
-    <tr className="bg-table-row-alt border-b border-outline">
+    <tr id={drawerId} className="bg-table-row-alt border-b border-outline">
       <td colSpan={6} className="px-lg py-md">
         <div className="flex flex-col gap-sm max-w-2xl">
           {isExpense ? (
@@ -707,17 +695,17 @@ function DetailDrawerDesktop({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
               </p>
               {splitRows.length > 0 && (
                 <div className="rounded-md bg-surface border border-table-divider overflow-hidden">
-                  <table className="w-full border-collapse">
+                  <table className="w-full border-collapse table-fixed">
                     <thead>
                       <tr className="bg-table-header border-b border-table-divider h-8">
-                        <th scope="col" className="px-md text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">MEMBER</th>
-                        <th scope="col" className="px-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">SHARE</th>
+                        <th scope="col" className="px-md text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[65%]">MEMBER</th>
+                        <th scope="col" className="px-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[35%]">SHARE</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-table-divider">
                       {splitRows.map((r, i) => (
                         <tr key={r.id} className={cn("h-9", i % 2 === 1 && "bg-table-row-alt")}>
-                          <td className="px-md font-body text-body-sm text-on-surface whitespace-nowrap">{r.name}</td>
+                          <td className="px-md font-body text-body-sm text-on-surface truncate">{r.name}</td>
                           <td className="px-md text-right font-body text-body-sm text-on-surface tabular-nums whitespace-nowrap">
                             {formatMinor(r.share, ctx.currencyCode)}
                           </td>
@@ -730,7 +718,7 @@ function DetailDrawerDesktop({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
             </>
           ) : (
             <p className="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
-              {entry.contribution.payment_method} · {formatShortDate(entry.contribution.contributed_at)}
+              {paymentMethodLabel(entry.contribution.payment_method)} · {formatShortDate(entry.contribution.contributed_at)}
               {entry.contribution.note ? ` · ${entry.contribution.note}` : ""}
             </p>
           )}

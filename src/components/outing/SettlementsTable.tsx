@@ -60,17 +60,16 @@ export function SettlementsTable({
 
       {open && (
         <div className="border-t border-table-divider">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse min-w-[300px]">
+          <table className="w-full border-collapse table-fixed">
               <thead>
                 <tr className="bg-table-header border-b border-table-divider h-8">
-                  <th scope="col" className="pl-lg pr-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">
+                  <th scope="col" className="pl-lg pr-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[44%]">
                     TRANSFER
                   </th>
-                  <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">
+                  <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[26%]">
                     TYPE
                   </th>
-                  <th scope="col" className="pl-sm pr-lg text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap">
+                  <th scope="col" className="pl-sm pr-lg text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[30%]">
                     AMOUNT
                   </th>
                 </tr>
@@ -83,7 +82,7 @@ export function SettlementsTable({
                     nameMap={nameMap}
                     currencyCode={currencyCode}
                     alt={i % 2 === 1}
-                    last={i === direct.length - 1 && potMoves.length === 0}
+                    last={i === direct.length - 1}
                   />
                 ))}
                 {direct.length > 0 && potMoves.length > 0 && (
@@ -105,7 +104,6 @@ export function SettlementsTable({
                 ))}
               </tbody>
             </table>
-          </div>
           {potMoves.length > 0 && (
             <div className="bg-table-header border-t border-table-divider px-lg py-sm flex items-center justify-between gap-sm whitespace-nowrap">
               <span className="font-label text-label-sm text-on-surface-muted">
@@ -148,11 +146,11 @@ function SettlementRow({
   return (
     <tr className={cn("h-11", alt ? "bg-table-row-alt" : "bg-surface", !last && "border-b border-table-divider")}>
       <td className="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
-        <span className="inline-flex items-center gap-xs">
-          <span className="truncate max-w-[120px]">{from}</span>
+        <span className="flex min-w-0 w-full items-center gap-xs">
+          <span className="min-w-0 truncate">{from}</span>
           <ArrowRight className="w-3.5 h-3.5 text-on-surface-muted shrink-0" />
           <span className="sr-only">to</span>
-          <span className="truncate max-w-[120px]">{to}</span>
+          <span className="min-w-0 truncate">{to}</span>
         </span>
       </td>
       <td className="px-sm whitespace-nowrap">

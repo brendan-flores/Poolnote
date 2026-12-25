@@ -2,16 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Copy, Link2, MoreHorizontal } from "lucide-react";
-import { toast } from "sonner";
-import { formatMinor, getCurrencyPreset } from "@/lib/currency";
+import { ChevronRight, Copy, Link2, MoreHorizontal } from "lucide-react";
+import { toast } from "@/lib/toast";
+import { DropdownMenu, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/Dropdown";
+import { formatMinor } from "@/lib/currency";
 import { formatShortDate } from "@/lib/dates";
+import { getOutingSettlementState } from "@/lib/outing-status";
 import { ConfirmDialog } from "@/components/ui/FormModal";
 import { OutingFormModal } from "./OutingFormModal";
-import { setOutingArchived, deleteOuting } from "@/app/dashboard/actions";
+import { setOutingArchived, setOutingSettled, deleteOuting } from "@/app/dashboard/actions";
 import type { DashboardOuting } from "@/app/dashboard/page";
-import type { CurrencyCode } from "@/types/database";
 
 function shareUrl(token: string) {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -19,19 +19,18 @@ function shareUrl(token: string) {
 }
 
 function truncatedToken(token: string) {
-  return token.length > 8 ? `s/${token.slice(0, 4)}…${token.slice(-4)}` : `s/${token}`;
+  return token.length > 8 ? `/s/${token.slice(0, 4)}…${token.slice(-4)}` : `/s/${token}`;
 }
 
 export function OutingCard({ data }: { data: DashboardOuting }) {
   const { outing } = data;
-  const router = useRouter();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [settleOpen, setSettleOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const preset = getCurrencyPreset(outing.currency_code as CurrencyCode);
+  const settlement = getOutingSettlementState(outing.settled_at, data.is_auto_settled);
   const updated = formatShortDate(outing.updated_at.slice(0, 10));
 
   async function copyLink() {
@@ -55,12 +54,39 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
     setPending(true);
     const res = await setOutingArchived(outing.id, !outing.is_archived);
     setPending(false);
-    setMenuOpen(false);
     if (!res.ok) toast.error(res.error);
     else {
       toast.success(outing.is_archived ? "Outing unarchived." : "Outing archived.");
-      router.refresh();
     }
+  }
+
+  async function undoSettlement() {
+    setPending(true);
+    const res = await setOutingSettled(outing.id, false);
+    setPending(false);
+    if (!res.ok) toast.error(res.error);
+    else toast.success("Settlement undone");
+  }
+
+  async function confirmMarkSettled() {
+    setPending(true);
+    const res = await setOutingSettled(outing.id, true);
+    setPending(false);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    setSettleOpen(false);
+    toast.success("Outing marked as settled", {
+      action: {
+        label: "Undo",
+        onClick: async () => {
+          const undo = await setOutingSettled(outing.id, false);
+          if (!undo.ok) toast.error(undo.error);
+          else toast.success("Settlement undone");
+        },
+      },
+    });
   }
 
   async function handleDelete() {
@@ -73,87 +99,93 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
     }
     toast.success("Outing deleted.");
     setDeleteOpen(false);
-    router.refresh();
   }
 
   return (
-    <article className="bg-surface border border-outline rounded-xl p-lg flex flex-col gap-md cool-card-shadow">
-      <header className="flex items-center justify-between gap-sm">
+    <article className="group relative bg-surface border border-outline rounded-xl p-md flex flex-col gap-md cool-card-shadow transition-all hover:border-accent/50">
+      <Link
+        href={`/outings/${outing.id}`}
+        aria-label={`Open ${outing.title}`}
+        className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        <span className="sr-only">Open {outing.title}</span>
+      </Link>
+      <header className="flex items-start justify-between gap-sm">
         <div className="min-w-0">
-          <div className="flex items-center gap-sm flex-wrap">
-            <h2 className="font-title text-title-md text-on-surface truncate">{outing.title}</h2>
-            {data.is_settled && (
-              <span className="inline-flex items-center px-sm py-0.5 rounded-full bg-positive-container text-positive">
-                <span className="font-label text-label-md font-medium">Settled</span>
+          <div className="flex items-center gap-xs">
+            <h2 className="font-title text-title-md font-semibold text-on-surface truncate group-hover:text-accent transition-colors">
+              {outing.title}
+            </h2>
+            {settlement.isSettled && (
+              <span className="inline-flex items-center px-sm py-0.5 rounded-full bg-positive-container text-positive shrink-0">
+                <span className="font-label text-label-sm font-semibold">Settled</span>
               </span>
             )}
+            <ChevronRight className="w-4 h-4 text-on-surface-muted/70 group-hover:text-accent group-hover:translate-x-0.5 transition-all shrink-0" aria-hidden="true" />
           </div>
           <p className="font-label text-label-sm text-on-surface-muted tabular-nums mt-0.5">
-            {outing.currency_code} ({preset.symbol}) · {data.member_count} members · Updated {updated}
+            {data.member_count} member{data.member_count === 1 ? "" : "s"} · Updated {updated}
           </p>
         </div>
-        <div className="relative shrink-0">
-          <button
-            type="button"
-            aria-label={`Options for ${outing.title}`}
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((o) => !o)}
-            className="inline-flex items-center justify-center w-7 h-7 -mr-xs -mt-xs rounded-md text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface"
+        <div className="relative z-10 shrink-0">
+          <DropdownMenu
+            align="end"
+            menuLabel={`Options for ${outing.title}`}
+            menuClassName="w-48"
+            trigger={(state) => (
+              <button
+                type="button"
+                aria-label={`Options for ${outing.title}`}
+                aria-expanded={state.open}
+                aria-haspopup="menu"
+                className="inline-flex items-center justify-center w-7 h-7 -mr-xs -mt-xs rounded-md text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface"
+              >
+                <MoreHorizontal className="w-4 h-4" />
+              </button>
+            )}
           >
-            <MoreHorizontal className="w-4 h-4" />
-          </button>
-          {menuOpen && (
-            <>
-              <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-              <div role="menu" className="absolute right-0 mt-xs w-48 bg-surface border border-outline rounded-lg py-xs z-50 cool-card-shadow">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => { setMenuOpen(false); setEditOpen(true); }}
-                  className="w-full text-left px-md py-sm text-body-sm text-on-surface hover:bg-surface-subtle"
-                >
-                  Edit Outing
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={pending}
-                  onClick={toggleArchive}
-                  className="w-full text-left px-md py-sm text-body-sm text-on-surface hover:bg-surface-subtle"
-                >
-                  {outing.is_archived ? "Unarchive" : "Archive"}
-                </button>
-                <div className="my-xs border-t border-dashed border-divider" />
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => { setMenuOpen(false); setDeleteOpen(true); }}
-                  className="w-full text-left px-md py-sm text-body-sm text-destructive hover:bg-surface-subtle"
-                >
-                  Delete Outing
-                </button>
-              </div>
-            </>
-          )}
+            <DropdownMenuItem label="Edit Outing" onSelect={() => setEditOpen(true)} />
+            {settlement.action === "mark_settled" && (
+              <DropdownMenuItem label="Mark as Settled" onSelect={() => setSettleOpen(true)} />
+            )}
+            {settlement.action === "undo_settlement" && (
+              <DropdownMenuItem
+                label="Undo Settlement"
+                disabled={pending}
+                onSelect={undoSettlement}
+              />
+            )}
+            <DropdownMenuItem
+              label={outing.is_archived ? "Unarchive" : "Archive"}
+              disabled={pending}
+              onSelect={toggleArchive}
+            />
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              label="Delete Outing"
+              variant="destructive"
+              onSelect={() => setDeleteOpen(true)}
+            />
+          </DropdownMenu>
         </div>
       </header>
 
-      <div className="bg-table-row-alt border border-table-divider rounded-lg px-md py-sm grid grid-cols-2 divide-x divide-table-divider">
-        <div className="pr-md">
-          <p className="font-label text-label-sm text-on-surface-muted">Pot Remaining</p>
-          <p className="font-body text-headline-md text-on-surface tabular-nums">
+      <div className="grid grid-cols-2 gap-md pt-sm border-t border-table-divider">
+        <div>
+          <p className="font-label text-label-sm text-on-surface-muted">Pot remaining</p>
+          <p className="font-body text-title-md font-bold text-on-surface tabular-nums mt-0.5">
             {formatMinor(data.pot_remaining_cents, outing.currency_code)}
           </p>
         </div>
-        <div className="pl-md">
-          <p className="font-label text-label-sm text-on-surface-muted">Total Trip Cost</p>
-          <p className="font-body text-title-md text-on-surface tabular-nums">
+        <div className="pl-md border-l border-table-divider">
+          <p className="font-label text-label-sm text-on-surface-muted">Total cost</p>
+          <p className="font-body text-title-md font-semibold text-on-surface-muted tabular-nums mt-0.5">
             {formatMinor(data.total_trip_cost_cents, outing.currency_code)}
           </p>
         </div>
       </div>
 
-      <footer className="pt-sm border-t border-table-divider flex items-center justify-between gap-sm">
+      <footer className="pt-sm border-t border-dashed border-divider/60 flex items-center justify-between gap-sm">
         <div className="flex items-center gap-xs min-w-0">
           <Link2 className="w-3.5 h-3.5 text-on-surface-muted shrink-0" />
           <span className="font-mono text-mono-sm text-on-surface-muted truncate">
@@ -162,15 +194,12 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
           <button
             type="button"
             onClick={copyLink}
-            className="inline-flex items-center gap-xs h-7 px-sm rounded-md bg-surface border border-outline text-on-surface hover:bg-surface-subtle transition-colors shrink-0"
+            className="relative z-10 inline-flex items-center gap-xs h-7 px-sm rounded-md bg-surface-subtle/70 text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface transition-colors shrink-0"
           >
-            <Copy className="w-3 h-3 text-on-surface-muted" />
-            <span className="font-label text-label-md">{copied ? "Copied" : "Copy"}</span>
+            <Copy className="w-3 h-3" />
+            <span className="font-label text-label-md font-medium">{copied ? "Copied" : "Copy"}</span>
           </button>
         </div>
-        <Link href={`/outings/${outing.id}`} className="text-accent hover:opacity-80 transition-opacity shrink-0">
-          <span className="font-body text-body-sm font-semibold">Open →</span>
-        </Link>
       </footer>
 
       <OutingFormModal
@@ -180,8 +209,27 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
           id: outing.id,
           title: outing.title,
           description: outing.description ?? "",
-          currency_code: outing.currency_code as CurrencyCode,
+          currency_code: outing.currency_code,
         }}
+      />
+
+      <ConfirmDialog
+        open={settleOpen}
+        onOpenChange={setSettleOpen}
+        title="Mark as settled?"
+        confirmLabel="Mark as Settled"
+        pending={pending}
+        onConfirm={confirmMarkSettled}
+        body={
+          <>
+            This flags <span className="font-semibold text-on-surface">{outing.title}</span> as settled on
+            your dashboard. Pot remaining is currently{" "}
+            <span className="font-semibold text-on-surface tabular-nums">
+              {formatMinor(data.pot_remaining_cents, outing.currency_code)}
+            </span>{" "}
+            — member balances are not changed, no ledger entries are affected, and you can undo this anytime.
+          </>
+        }
       />
 
       <ConfirmDialog
