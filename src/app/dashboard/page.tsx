@@ -18,6 +18,7 @@ export interface DashboardOuting {
   member_count: number;
   pot_remaining_cents: number;
   total_trip_cost_cents: number;
+  is_auto_settled: boolean;
   is_settled: boolean;
 }
 
@@ -39,11 +40,12 @@ export default async function DashboardPage() {
 
   const supabase = await createClient();
   const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) redirect("/login");
+  const user = userData.user;
+  if (!user) redirect("/login");
 
   const { data: outings, error } = await supabase
     .from("outings")
-    .select("id,title,description,currency_code,currency_symbol,share_token,is_archived,created_at,updated_at")
+    .select("id,title,description,currency_code,currency_symbol,share_token,is_archived,settled_at,created_at,updated_at")
     .order("updated_at", { ascending: false });
 
   if (error) {
@@ -67,10 +69,10 @@ export default async function DashboardPage() {
 
   if (ids.length > 0) {
     const [m, c, e, s] = await Promise.all([
-      supabase.from("outing_members").select("*").in("outing_id", ids),
-      supabase.from("contributions").select("*").in("outing_id", ids),
-      supabase.from("expenses").select("*").in("outing_id", ids),
-      supabase.from("expense_splits").select("*").in("outing_id", ids),
+      supabase.from("outing_members").select("id,outing_id,name,sort_order,created_at").in("outing_id", ids),
+      supabase.from("contributions").select("id,outing_id,member_id,amount_cents,payment_method,note,contributed_at,created_at").in("outing_id", ids),
+      supabase.from("expenses").select("id,outing_id,title,category,amount_cents,paid_by_member_id,split_type,note,spent_at,created_at").in("outing_id", ids),
+      supabase.from("expense_splits").select("id,outing_id,expense_id,member_id,share_cents").in("outing_id", ids),
     ]);
     members = (m.data ?? []) as OutingMember[];
     contributions = (c.data ?? []) as Contribution[];
@@ -78,24 +80,48 @@ export default async function DashboardPage() {
     splits = (s.data ?? []) as ExpenseSplit[];
   }
 
+  const membersByOuting = new Map<string, OutingMember[]>();
+  for (const m of members) {
+    const arr = membersByOuting.get(m.outing_id) ?? [];
+    arr.push(m);
+    membersByOuting.set(m.outing_id, arr);
+  }
+  const contributionsByOuting = new Map<string, Contribution[]>();
+  for (const c of contributions) {
+    const arr = contributionsByOuting.get(c.outing_id) ?? [];
+    arr.push(c);
+    contributionsByOuting.set(c.outing_id, arr);
+  }
+  const expensesByOuting = new Map<string, Expense[]>();
+  for (const e of expenses) {
+    const arr = expensesByOuting.get(e.outing_id) ?? [];
+    arr.push(e);
+    expensesByOuting.set(e.outing_id, arr);
+  }
+  const splitsByOuting = new Map<string, ExpenseSplit[]>();
+  for (const s of splits) {
+    const arr = splitsByOuting.get(s.outing_id) ?? [];
+    arr.push(s);
+    splitsByOuting.set(s.outing_id, arr);
+  }
+
   const dashboardOutings: DashboardOuting[] = outingList.map((outing) => {
     const ledger = computeOutingLedger({
-      members: members.filter((m) => m.outing_id === outing.id),
-      contributions: contributions.filter((c) => c.outing_id === outing.id),
-      expenses: expenses.filter((e) => e.outing_id === outing.id),
-      expenseSplits: splits.filter((s) => s.outing_id === outing.id),
+      members: membersByOuting.get(outing.id) ?? [],
+      contributions: contributionsByOuting.get(outing.id) ?? [],
+      expenses: expensesByOuting.get(outing.id) ?? [],
+      expenseSplits: splitsByOuting.get(outing.id) ?? [],
     });
     return {
       outing,
       member_count: ledger.member_standings.length,
       pot_remaining_cents: ledger.pot_cash_remaining_cents,
       total_trip_cost_cents: ledger.total_trip_cost_cents,
-      is_settled: ledger.is_settled,
+      is_auto_settled: ledger.is_settled,
+      is_settled: Boolean(outing.settled_at) || ledger.is_settled,
     };
   });
 
-  const { data: authData } = await supabase.auth.getUser();
-  const user = authData.user;
   const displayName =
     (user?.user_metadata?.full_name as string | undefined) ??
     user?.email?.split("@")[0] ??

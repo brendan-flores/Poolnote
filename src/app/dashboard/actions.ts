@@ -4,10 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import {
-  CURRENCY_PRESETS,
-  getCurrencyPreset,
-} from "@/lib/currency";
+import { getCurrencyPreset } from "@/lib/currency";
 import {
   validateCurrencyCode,
   validateDescription,
@@ -106,6 +103,25 @@ export async function setOutingArchived(id: string, archived: boolean): Promise<
   }
 }
 
+export async function setOutingSettled(outingId: string, settled: boolean): Promise<ActionResult> {
+  if (!outingId || typeof outingId !== "string") {
+    return { ok: false, error: "Invalid outing." };
+  }
+  try {
+    const supabase = await requireUser();
+    const { error } = await supabase
+      .from("outings")
+      .update({ settled_at: settled ? new Date().toISOString() : null })
+      .eq("id", outingId);
+    if (error) return { ok: false, error: error.message };
+    revalidatePath("/dashboard");
+    revalidatePath(`/outings/${outingId}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Failed to update settlement." };
+  }
+}
+
 export async function deleteOuting(id: string): Promise<ActionResult> {
   try {
     const supabase = await requireUser();
@@ -124,5 +140,3 @@ export async function signOut(): Promise<void> {
   await supabase.auth.signOut();
   redirect("/login");
 }
-
-export { CURRENCY_PRESETS };

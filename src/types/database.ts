@@ -22,6 +22,7 @@ export interface Outing {
   currency_symbol: string;
   share_token: string;
   is_archived: boolean;
+  settled_at: string | null; // manual settlement flag; null = not manually settled
   created_at: string;
   updated_at: string;
 }

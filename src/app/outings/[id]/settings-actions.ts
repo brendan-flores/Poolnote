@@ -26,6 +26,25 @@ export async function setOutingArchivedAction(id: string, archived: boolean): Pr
   }
 }
 
+export async function setOutingSettledAction(outingId: string, settled: boolean): Promise<ActionResult> {
+  if (!outingId || typeof outingId !== "string") {
+    return { ok: false, error: "Invalid outing." };
+  }
+  try {
+    const supabase = await requireUser();
+    const { error } = await supabase
+      .from("outings")
+      .update({ settled_at: settled ? new Date().toISOString() : null })
+      .eq("id", outingId);
+    if (error) return { ok: false, error: error.message };
+    revalidatePath("/dashboard");
+    revalidatePath(`/outings/${outingId}`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to update settlement." };
+  }
+}
+
 export async function deleteOutingAction(id: string): Promise<ActionResult> {
   try {
     const supabase = await requireUser();

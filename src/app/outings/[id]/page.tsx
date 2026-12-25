@@ -40,7 +40,7 @@ export default async function OutingPage({
 
   const { data: outing, error: outingError } = await supabase
     .from("outings")
-    .select("*")
+    .select("id,title,description,currency_code,currency_symbol,share_token,is_archived,settled_at,created_at,updated_at")
     .eq("id", id)
     .maybeSingle();
 
@@ -57,10 +57,10 @@ export default async function OutingPage({
   if (!outing) notFound();
 
   const [membersRes, contributionsRes, expensesRes, splitsRes] = await Promise.all([
-    supabase.from("outing_members").select("*").eq("outing_id", id).order("sort_order"),
-    supabase.from("contributions").select("*").eq("outing_id", id),
-    supabase.from("expenses").select("*").eq("outing_id", id),
-    supabase.from("expense_splits").select("*").eq("outing_id", id),
+    supabase.from("outing_members").select("id,outing_id,name,sort_order,created_at").eq("outing_id", id).order("sort_order"),
+    supabase.from("contributions").select("id,outing_id,member_id,amount_cents,payment_method,note,contributed_at,created_at").eq("outing_id", id),
+    supabase.from("expenses").select("id,outing_id,title,category,amount_cents,paid_by_member_id,split_type,note,spent_at,created_at").eq("outing_id", id),
+    supabase.from("expense_splits").select("id,outing_id,expense_id,member_id,share_cents").eq("outing_id", id),
   ]);
 
   const members = (membersRes.data ?? []) as OutingMember[];
