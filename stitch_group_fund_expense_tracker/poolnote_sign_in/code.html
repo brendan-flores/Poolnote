@@ -1,0 +1,264 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Poolnote — Sign In</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#F1F4F8',
+        'surface': '#FFFFFF',
+        'table-header': '#F4F7FA',
+        'table-row-alt': '#F8FAFC',
+        'table-divider': '#E6ECF2',
+        'on-surface': '#121C26',
+        'on-surface-muted': '#526070',
+        'placeholder': '#788696',
+        'surface-subtle': '#E4EAF2',
+        'outline': '#D5DCE6',
+        'input-border': '#C5CFDC',
+        'divider': '#B9C4D4',
+        'primary': '#112233',
+        'on-primary': '#F4F8FC',
+        'masthead-muted': '#DCE8F4',
+        'masthead-divider': '#D7E6F5',
+        'masthead-well': '#07101A',
+        'primary-container': '#E6EFF7',
+        'on-primary-container': '#1E5C8A',
+        'accent': '#1E5C8A',
+        'accent-container': '#E6EFF7',
+        'on-accent-container': '#1E5C8A',
+        'pot-accent': '#4A5A8E',
+        'pot-accent-text': '#364473',
+        'pot-accent-container': '#ECEFF7',
+        'on-pot-accent': '#FFFFFF',
+        'positive': '#166858',
+        'positive-container': '#E2F0EC',
+        'warning': '#8C3048',
+        'warning-container': '#F7E8EC',
+        'on-warning-container': '#8C3048',
+        'destructive': '#B42336',
+        'on-destructive': '#FFFFFF',
+        'avatar-carla-bg': '#DCE8F5',
+        'avatar-carla-text': '#19446B',
+        'avatar-kevin-bg': '#DAEBE8',
+        'avatar-kevin-text': '#135045',
+        'avatar-bea-bg': '#E5E7F5',
+        'avatar-bea-text': '#343C75',
+        'avatar-marco-bg': '#DCE7ED',
+        'avatar-marco-text': '#224859',
+        'avatar-paolo-bg': '#F1E3E8',
+        'avatar-paolo-text': '#75283C',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '12px',
+        '2xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.025em', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.015em', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '400' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons({ attrs: { 'stroke-width': '1.75' } });
+    });
+  </script>
+  <style>
+    [hidden] { display: none !important; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .cool-card-shadow { box-shadow: 0 1px 3px rgba(17, 34, 51, 0.05); }
+    .cool-pill-shadow { box-shadow: 0 1px 2px rgba(17, 34, 51, 0.08); }
+  </style>
+</head>
+<body class="bg-canvas text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-[390px] mx-auto bg-canvas" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- 1. Minimal Top Bar -->
+    <header class="px-lg pt-md pb-xs flex items-center">
+      <a href="../landing/Landing.html" aria-label="Back to landing page" class="inline-flex items-center gap-xs min-h-[44px] pr-md -ml-xs pl-xs rounded-md text-on-surface-muted hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <i data-lucide="arrow-left" class="w-4 h-4 shrink-0" aria-hidden="true"></i>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Back</span>
+      </a>
+    </header>
+
+    <!-- Main Auth Container -->
+    <main class="flex-1 px-lg pb-xl flex flex-col">
+
+      <!-- 2. Centered Brand Header -->
+      <section class="mt-md flex flex-col items-center text-center" aria-label="Poolnote">
+        <div class="w-11 h-11 rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0 cool-card-shadow" aria-hidden="true">
+          <svg width="22" height="20" viewBox="0 0 16 14" fill="none" class="text-masthead-muted">
+            <rect x="1" y="1" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.4"></rect>
+            <rect x="5" y="6" width="10" height="7" rx="1.5" fill="#112233" stroke="currentColor" stroke-width="1.4"></rect>
+            <circle cx="10" cy="6" r="1" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface mt-md">
+          Poolnote
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-muted mt-xs">
+          Sign in to create and manage group outings.
+        </p>
+      </section>
+
+      <!-- 3. Primary Auth Card -->
+      <section class="mt-xl bg-surface border border-outline rounded-xl p-lg cool-card-shadow" aria-label="Authentication">
+
+        <!-- 2-Tab Pill Switcher: Sign in / Create account -->
+        <div role="tablist" aria-label="Authentication mode" class="grid grid-cols-2 bg-surface-subtle rounded-xl p-xs mb-lg">
+          <button id="tab-signin" type="button" role="tab" aria-selected="true" aria-controls="auth-form" class="py-sm text-center rounded-md bg-surface text-primary font-body text-body-sm font-semibold cool-pill-shadow transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span class="font-body text-body-sm font-semibold">Sign in</span>
+          </button>
+          <button id="tab-signup" type="button" role="tab" aria-selected="false" aria-controls="auth-form" class="py-sm text-center rounded-md text-on-surface-muted font-body text-body-sm hover:text-on-surface transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm">Create account</span>
+          </button>
+        </div>
+
+        <!-- Google OAuth Button -->
+        <button id="google-oauth-btn" type="button" class="w-full h-11 px-lg bg-surface border border-outline rounded-md hover:bg-surface-subtle transition-colors flex items-center justify-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" class="shrink-0">
+            <path d="M17.64 9.20455C17.64 8.56636 17.5827 7.95273 17.4764 7.36364H9V10.845H13.8436C13.635 11.97 13.0009 12.9232 12.0477 13.5614V15.8195H14.9564C16.6582 14.2527 17.64 11.9455 17.64 9.20455Z" fill="#4285F4"></path>
+            <path d="M9 18C11.43 18 13.4673 17.1941 14.9564 15.8195L12.0477 13.5614C11.2418 14.1014 10.2109 14.4205 9 14.4205C6.65591 14.4205 4.67182 12.8373 3.96409 10.71H0.957275V13.0418C2.43818 15.9832 5.48182 18 9 18Z" fill="#34A853"></path>
+            <path d="M3.96409 10.71C3.78409 10.17 3.68182 9.59318 3.68182 9C3.68182 8.40682 3.78409 7.83 3.96409 7.29V4.95818H0.957275C0.347727 6.17318 0 7.54773 0 9C0 10.4523 0.347727 11.8268 0.957275 13.0418L3.96409 10.71Z" fill="#FBBC05"></path>
+            <path d="M9 3.57955C10.3214 3.57955 11.5077 4.03364 12.4405 4.92545L15.0218 2.34409C13.4632 0.891818 11.4259 0 9 0C5.48182 0 2.43818 2.01682 0.957275 4.95818L3.96409 7.29C4.67182 5.16273 6.65591 3.57955 9 3.57955Z" fill="#EA4335"></path>
+          </svg>
+          <span class="font-body text-body-sm font-semibold text-on-surface">Continue with Google</span>
+        </button>
+
+        <!-- Hairline Divider -->
+        <div class="flex items-center gap-md my-lg" role="separator">
+          <div class="flex-1 h-px bg-table-divider"></div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">or</span>
+          <div class="flex-1 h-px bg-table-divider"></div>
+        </div>
+
+        <!-- Email & Password Form -->
+        <form id="auth-form" class="space-y-lg" novalidate>
+          <!-- Email Field -->
+          <div>
+            <label for="email-input" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted block mb-xs">
+              Email
+            </label>
+            <input id="email-input" name="email" type="email" autocomplete="email" placeholder="you@example.com" class="w-full h-11 px-md bg-surface border border-input-border rounded-md font-body text-body-md text-on-surface placeholder:text-placeholder focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent">
+          </div>
+
+          <!-- Password Field -->
+          <div>
+            <div class="flex items-center justify-between mb-xs">
+              <label for="password-input" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">
+                Password
+              </label>
+              <a id="forgot-password-link" href="../verify-reset-code-otp/VerifyResetCodeOtp.html" class="font-label text-label-md font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded">
+                Forgot password?
+              </a>
+            </div>
+            <div class="relative">
+              <input id="password-input" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" class="w-full h-11 pl-md pr-11 bg-surface border border-input-border rounded-md font-body text-body-md text-on-surface placeholder:text-placeholder focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent">
+              <button id="toggle-password-btn" type="button" aria-label="Show password" aria-pressed="false" class="absolute right-0 top-0 w-11 h-11 flex items-center justify-center text-on-surface-muted hover:text-on-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-md">
+                <i id="password-eye-icon" data-lucide="eye-off" class="w-4 h-4" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Primary Submit Button -->
+          <button id="submit-auth-btn" type="submit" class="w-full h-11 px-lg bg-primary text-on-primary rounded-md hover:opacity-95 active:opacity-90 transition-opacity flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+            <span id="submit-auth-label" class="font-body text-body-sm font-semibold text-on-primary">Sign in</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- 4. Zero-Login Viewer Note -->
+      <aside class="mt-lg bg-table-row-alt border border-outline rounded-xl px-lg py-md flex items-start gap-md" aria-label="View-only link note">
+        <i data-lucide="eye" class="w-4 h-4 text-accent shrink-0 mt-0.5" aria-hidden="true"></i>
+        <p data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">
+          Just viewing a friend&#39;s outing? You don&#39;t need an account—open the view-only link (<code class="font-mono text-mono-sm text-on-surface">/s/…</code>) they shared.
+        </p>
+      </aside>
+
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const tabSignUp = document.getElementById('tab-signup');
+      const passwordInput = document.getElementById('password-input');
+      const togglePasswordBtn = document.getElementById('toggle-password-btn');
+      const googleBtn = document.getElementById('google-oauth-btn');
+
+      tabSignUp.addEventListener('click', () => {
+        window.location.href = '../create-account/CreateAccount.html';
+      });
+
+      googleBtn.addEventListener('click', () => {
+        window.location.href = '../dashboard/OutingDashboard.html';
+      });
+
+      togglePasswordBtn.addEventListener('click', () => {
+        const isHidden = passwordInput.type === 'password';
+        passwordInput.type = isHidden ? 'text' : 'password';
+        togglePasswordBtn.setAttribute('aria-pressed', String(isHidden));
+        togglePasswordBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        togglePasswordBtn.innerHTML = `<i data-lucide="${isHidden ? 'eye' : 'eye-off'}" class="w-4 h-4" aria-hidden="true"></i>`;
+        lucide.createIcons({ attrs: { 'stroke-width': '1.75' } });
+      });
+
+      document.getElementById('auth-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        window.location.href = '../dashboard/OutingDashboard.html';
+      });
+    })();
+  </script>
+
+</body></html>
