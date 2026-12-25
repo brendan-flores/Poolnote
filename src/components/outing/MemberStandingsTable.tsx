@@ -37,6 +37,7 @@ export function MemberStandingsTable({
   onDeleteMember?: (memberId: string) => Promise<MemberActionResult>;
 }) {
   const [newName, setNewName] = useState("");
+  const [addOpen, setAddOpen] = useState(true);
   const [pending, setPending] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -113,11 +114,18 @@ export function MemberStandingsTable({
           Members &amp; Standings
         </h2>
         {!readOnly && (
-          <span className="font-label text-label-sm text-on-surface-muted">Tap row to edit</span>
+          <button
+            type="button"
+            onClick={() => setAddOpen((o) => !o)}
+            aria-expanded={addOpen}
+            className="inline-flex items-center gap-xs text-label-md text-accent hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm px-xs py-xs"
+          >
+            <span className="font-label text-label-md font-semibold">+ Add</span>
+          </button>
         )}
       </div>
 
-      {!readOnly && (
+      {!readOnly && addOpen && (
         <form onSubmit={handleAdd} className="flex items-center gap-sm">
           <input
             type="text"
@@ -148,20 +156,20 @@ export function MemberStandingsTable({
           <table className="w-full border-collapse table-fixed min-w-[320px]">
             <thead>
               <tr className="bg-table-header border-b border-table-divider h-9">
-                <th scope="col" className="pl-md pr-xs text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[28%]">
+                <th scope="col" className="pl-3 pr-1.5 text-left font-label text-[10px] sm:text-[11px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[22%]">
                   MEMBER
                 </th>
-                <th scope="col" className="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">
-                  IN
+                <th scope="col" className="px-1.5 text-right font-label text-[10px] sm:text-[11px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[16%]">
+                  FUND IN
                 </th>
-                <th scope="col" className="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[17%]">
-                  OUT
+                <th scope="col" className="px-1.5 text-right font-label text-[10px] sm:text-[11px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[18%]">
+                  SELF-PAID
                 </th>
-                <th scope="col" className="px-xs text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[18%]">
-                  SHARE
+                <th scope="col" className="pl-1.5 pr-2.5 text-right font-label text-[10px] sm:text-[11px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[22%]">
+                  BILL
                 </th>
-                <th scope="col" className="pl-xs pr-md text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[20%]">
-                  NET
+                <th scope="col" className="pl-2 pr-3 text-right font-label text-[10px] sm:text-[11px] tracking-tight font-semibold uppercase text-on-surface-muted whitespace-nowrap w-[22%]">
+                  NET BAL
                 </th>
               </tr>
             </thead>
@@ -188,7 +196,7 @@ export function MemberStandingsTable({
                     )}
                     onClick={() => activateRow(s)}
                   >
-                    <td className="pl-md pr-xs whitespace-nowrap">
+                    <td className="pl-3 pr-1.5 whitespace-nowrap">
                       {rowActionable ? (
                         <button
                           type="button"
@@ -213,16 +221,16 @@ export function MemberStandingsTable({
                         </div>
                       )}
                     </td>
-                    <td className="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">
+                    <td className="px-1.5 text-right font-label text-[11px] sm:text-[12px] text-on-surface tabular-nums whitespace-nowrap">
                       {formatMinor(s.contributed_cents, currencyCode, { compactWhole: true })}
                     </td>
-                    <td className="px-xs text-right font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">
+                    <td className="px-1.5 text-right font-label text-[11px] sm:text-[12px] text-on-surface tabular-nums whitespace-nowrap">
                       {formatMinor(s.out_of_pocket_paid_cents, currencyCode, { compactWhole: true })}
                     </td>
-                    <td className="px-xs text-right font-label text-label-md text-on-surface-muted tabular-nums whitespace-nowrap">
+                    <td className="pl-1.5 pr-2.5 text-right font-label text-[11px] sm:text-[12px] text-on-surface-muted tabular-nums whitespace-nowrap">
                       {formatMinor(s.total_share_cents, currencyCode, { compactWhole: true })}
                     </td>
-                    <td className={cn("pl-xs pr-md text-right font-label text-label-md tabular-nums whitespace-nowrap", net !== 0 && "font-semibold", netClass)}>
+                    <td className={cn("pl-2 pr-3 text-right font-label text-[11px] sm:text-[12px] tabular-nums whitespace-nowrap", net !== 0 && "font-semibold", netClass)}>
                       {netText}
                     </td>
                   </tr>
@@ -233,7 +241,7 @@ export function MemberStandingsTable({
         </div>
         <div className="bg-table-row-alt border-t border-table-divider px-md py-sm">
           <p className="font-label text-label-sm text-on-surface-muted whitespace-nowrap truncate">
-            Net = (In + Out) − Share{readOnly ? "" : " · Tap row to edit"}
+            Net Bal = (Fund In + Self-Paid) − Bill{readOnly ? "" : " · Tap row to edit"}
           </p>
         </div>
       </div>

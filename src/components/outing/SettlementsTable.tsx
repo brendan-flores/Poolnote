@@ -7,7 +7,7 @@ import type { CurrencyCode, MemberStanding, Settlement } from "@/types/database"
 import { cn } from "@/lib/utils";
 
 function memberName(map: Map<string, string>, id: string | null): string {
-  if (id === null) return "Pot";
+  if (id === null) return "Fund";
   return map.get(id) ?? "Member";
 }
 
@@ -27,7 +27,12 @@ export function SettlementsTable({
 
   const direct = settlements.filter((s) => s.type === "direct");
   const potMoves = settlements.filter((s) => s.type !== "direct");
-  const potTotal = potMoves.reduce((sum, s) => sum + s.amount_cents, 0);
+  const refundTotal = potMoves
+    .filter((s) => s.type === "refund")
+    .reduce((sum, s) => sum + s.amount_cents, 0);
+  const repayTotal = potMoves
+    .filter((s) => s.type === "repay_pot")
+    .reduce((sum, s) => sum + s.amount_cents, 0);
 
   if (settlements.length === 0) {
     return (
@@ -50,7 +55,15 @@ export function SettlementsTable({
         onClick={() => setOpen((o) => !o)}
         className="w-full px-lg py-md flex items-center justify-between gap-sm text-left hover:bg-surface-subtle/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
       >
-        <h2 className="font-title text-title-sm text-on-surface">Suggested Settlements</h2>
+        <div>
+          <h2 className="font-title text-title-sm text-on-surface">Suggested Settlements</h2>
+          <p className="font-label text-label-sm text-on-surface-muted mt-0.5 tabular-nums">
+            If the outing ended now
+            {potCashRemainingCents > 0
+              ? ` · ${formatMinor(potCashRemainingCents, currencyCode)} left in fund`
+              : ""}
+          </p>
+        </div>
         {open ? (
           <ChevronUp className="w-4 h-4 text-on-surface-muted shrink-0" />
         ) : (
@@ -63,13 +76,13 @@ export function SettlementsTable({
           <table className="w-full border-collapse table-fixed">
               <thead>
                 <tr className="bg-table-header border-b border-table-divider h-8">
-                  <th scope="col" className="pl-lg pr-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[44%]">
+                  <th scope="col" className="pl-lg pr-sm text-left font-label text-[12px] tracking-tight font-semibold text-on-surface-muted whitespace-nowrap w-[44%]">
                     TRANSFER
                   </th>
-                  <th scope="col" className="px-sm text-left font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[26%]">
+                  <th scope="col" className="px-sm text-left font-label text-[12px] tracking-tight font-semibold text-on-surface-muted whitespace-nowrap w-[26%]">
                     TYPE
                   </th>
-                  <th scope="col" className="pl-sm pr-lg text-right font-label text-label-md font-semibold text-on-surface-muted whitespace-nowrap w-[30%]">
+                  <th scope="col" className="pl-sm pr-lg text-right font-label text-[12px] tracking-tight font-semibold text-on-surface-muted whitespace-nowrap w-[30%]">
                     AMOUNT
                   </th>
                 </tr>
@@ -104,14 +117,24 @@ export function SettlementsTable({
                 ))}
               </tbody>
             </table>
-          {potMoves.length > 0 && (
-            <div className="bg-table-header border-t border-table-divider px-lg py-sm flex items-center justify-between gap-sm whitespace-nowrap">
-              <span className="font-label text-label-sm text-on-surface-muted">
-                {potCashRemainingCents >= 0 ? "Pot refunds total" : "Pot repayments total"}
-              </span>
-              <span className="font-label text-label-md font-semibold text-on-surface tabular-nums">
-                {formatMinor(Math.abs(potTotal), currencyCode)}
-              </span>
+          {(refundTotal > 0 || repayTotal > 0) && (
+            <div className="bg-table-header border-t border-table-divider px-lg py-sm flex flex-col gap-xs whitespace-nowrap">
+              {refundTotal > 0 && (
+                <div className="flex items-center justify-between gap-sm">
+                  <span className="font-label text-label-sm text-on-surface-muted">Total from fund</span>
+                  <span className="font-label text-label-md font-semibold text-on-surface tabular-nums">
+                    {formatMinor(refundTotal, currencyCode)}
+                  </span>
+                </div>
+              )}
+              {repayTotal > 0 && (
+                <div className="flex items-center justify-between gap-sm">
+                  <span className="font-label text-label-sm text-on-surface-muted">Total to fund</span>
+                  <span className="font-label text-label-md font-semibold text-on-surface tabular-nums">
+                    {formatMinor(repayTotal, currencyCode)}
+                  </span>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -135,9 +158,9 @@ function SettlementRow({
 }) {
   const isDirect = s.type === "direct";
   const isRepay = s.type === "repay_pot";
-  const from = isRepay ? memberName(nameMap, s.from_member_id) : memberName(nameMap, s.from_member_id);
-  const to = isRepay ? "Pot" : memberName(nameMap, s.to_member_id);
-  const typeLabel = isDirect ? "Direct" : isRepay ? "Repay Pot" : "Refund";
+  const from = memberName(nameMap, s.from_member_id);
+  const to = isRepay ? "Fund" : memberName(nameMap, s.to_member_id);
+  const typeLabel = isDirect ? "Direct" : isRepay ? "To fund" : "From fund";
   const typeClass = isDirect
     ? "bg-warning-container text-warning"
     : "bg-positive-container text-positive";

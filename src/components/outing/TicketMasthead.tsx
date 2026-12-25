@@ -147,7 +147,7 @@ export function TicketMasthead({
           {/* Row 3: hero balance */}
           <div className="pt-xs mb-lg">
             <div className="flex items-center justify-between gap-sm mb-xs">
-              <span className="font-label text-label-md text-masthead-muted/75">Pot Cash Remaining</span>
+              <span className="font-label text-label-md text-masthead-muted/75">Fund Remaining</span>
               <span className="font-label text-label-sm text-masthead-muted/65">Cash in hand</span>
             </div>
             <p className="font-display text-display-lg text-white tabular-nums mb-md">
@@ -161,7 +161,7 @@ export function TicketMasthead({
                 </p>
               </div>
               <div className="pl-md">
-                <p className="font-label text-label-sm text-masthead-muted/70 mb-xs">Spent from Pot</p>
+                <p className="font-label text-label-sm text-masthead-muted/70 mb-xs">Paid from Fund</p>
                 <p className="font-body text-body-md font-semibold text-on-primary tabular-nums">
                   {formatMinor(ledger.total_spent_from_pot_cents, currencyCode)}
                 </p>
@@ -187,7 +187,7 @@ export function TicketMasthead({
 
           <div className="flex items-center justify-between gap-sm py-xs mb-sm whitespace-nowrap">
             <div className="flex items-baseline gap-xs">
-              <span className="font-label text-label-sm text-masthead-muted/75">Pot remaining</span>
+              <span className="font-label text-label-sm text-masthead-muted/75">Fund remaining</span>
               <span className="font-body text-body-sm font-bold text-white tabular-nums">
                 {formatMinor(ledger.pot_cash_remaining_cents, currencyCode)}
               </span>

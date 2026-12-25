@@ -103,7 +103,7 @@ export function DashboardClient({
         </header>
 
         <div className="px-lg pt-lg flex items-center justify-between gap-sm">
-          <h1 className="font-headline text-headline-md text-on-surface">My Outings</h1>
+          <h1 className="font-headline text-headline-md text-on-surface">My Activities</h1>
           <button
             type="button"
             onClick={() => setNewOpen(true)}
