@@ -9,6 +9,7 @@ import { regenerateShareToken } from "@/app/outings/[id]/actions";
 import { setOutingArchivedAction, setOutingSettledAction, deleteOutingAction } from "@/app/outings/[id]/settings-actions";
 import { formatMinor } from "@/lib/currency";
 import type { CurrencyCode } from "@/types/database";
+import { getNavPushOptions } from "@/lib/navigation-transitions";
 
 export type SettingsTarget = "edit" | "regenerate" | "settle" | "unsettle" | "archive" | "delete" | null;
 
@@ -84,7 +85,7 @@ export function OutingSettingsModal({
     if (!res.ok) { toast.error(res.error); return; }
     toast.success("Outing deleted.");
     onClose();
-    router.push("/dashboard");
+    router.push("/dashboard", getNavPushOptions("back"));
   }
 
   return (

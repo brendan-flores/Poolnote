@@ -12,6 +12,7 @@ import type { CurrencyCode } from "@/types/database";
 import { ConfirmDialog } from "@/components/ui/FormModal";
 import { OutingFormModal } from "./OutingFormModal";
 import { setOutingArchived, setOutingSettled, deleteOuting } from "@/app/dashboard/actions";
+import { getNavTransitionTypes } from "@/lib/navigation-transitions";
 import type { DashboardOuting } from "@/app/dashboard/page";
 
 function shareUrl(token: string) {
@@ -107,6 +108,7 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
     <article className="group relative bg-surface border border-outline rounded-xl p-md flex flex-col gap-md cool-card-shadow transition-all hover:border-accent/50">
       <Link
         href={`/outings/${outing.id}`}
+        transitionTypes={getNavTransitionTypes("forward")}
         aria-label={`Open ${outing.title}`}
         className="absolute inset-0 z-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
@@ -115,7 +117,7 @@ export function OutingCard({ data }: { data: DashboardOuting }) {
       <header className="flex items-start justify-between gap-sm">
         <div className="min-w-0">
           <div className="flex items-center gap-xs">
-            <h2 className="font-title text-title-md font-semibold text-on-surface truncate group-hover:text-accent transition-colors">
+            <h2 className="font-title text-title-md font-semibold text-on-surface whitespace-normal break-words [overflow-wrap:anywhere] group-hover:text-accent transition-colors">
               {outing.title}
             </h2>
             {settlement.isSettled && (

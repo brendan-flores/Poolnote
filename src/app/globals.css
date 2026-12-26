@@ -169,3 +169,131 @@
   background: rgb(0 0 0 / 0.08);
   color: inherit;
 }
+
+/* ---------------------------------------------------------------------------
+   View Transitions — mobile-only directional page slides
+   Classes ".nav-forward" / ".nav-back" are applied by <ViewTransition>
+   enter/exit maps on /dashboard and /outings/[id]. Untagged navigations and
+   router.refresh() use default="none" and do not animate.
+--------------------------------------------------------------------------- */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Canvas backing so the snapshot layer never flashes white between pages. */
+::view-transition-old(.nav-forward),
+::view-transition-new(.nav-forward),
+::view-transition-old(.nav-back),
+::view-transition-new(.nav-back) {
+  background-color: #f1f4f8;
+}
+
+/* Stacking: forward = incoming page slides over outgoing; back = outgoing
+   page closes over the incoming dashboard. */
+::view-transition-new(.nav-forward) {
+  z-index: 3;
+}
+::view-transition-old(.nav-forward) {
+  z-index: 2;
+}
+::view-transition-old(.nav-back) {
+  z-index: 3;
+}
+::view-transition-new(.nav-back) {
+  z-index: 2;
+}
+
+@keyframes pn-vt-slide-in-right {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pn-vt-parallax-left {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(-20%, 0, 0);
+    opacity: 0.85;
+  }
+}
+
+@keyframes pn-vt-close-left {
+  from {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes pn-vt-settle-in {
+  from {
+    transform: translate3d(16%, 0, 0);
+    opacity: 0.9;
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 1023px) {
+  ::view-transition-new(.nav-forward) {
+    animation: pn-vt-slide-in-right 240ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  ::view-transition-old(.nav-forward) {
+    animation: pn-vt-parallax-left 240ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  ::view-transition-old(.nav-back) {
+    animation: pn-vt-close-left 240ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  ::view-transition-new(.nav-back) {
+    animation: pn-vt-settle-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
+  }
+}
+
+@media (min-width: 1024px) {
+  ::view-transition-old(.nav-forward),
+  ::view-transition-new(.nav-forward),
+  ::view-transition-old(.nav-back),
+  ::view-transition-new(.nav-back) {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Tab-panel enter reveal — mobile only. Panels toggle display:none <-> flex,
+   which restarts this animation without unmounting (state is preserved).
+--------------------------------------------------------------------------- */
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  @keyframes pn-panel-enter {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+  .panel-enter {
+    animation: pn-panel-enter 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}

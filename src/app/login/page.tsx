@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Eye } from "lucide-react";
 import { PoolnoteLockup } from "@/components/brand/PoolnoteLogo";
 import { AuthForm, type AuthMode } from "@/components/auth/AuthForm";
+import { AuthFormSkeleton } from "@/components/auth/AuthFormSkeleton";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
@@ -46,7 +47,7 @@ export default async function LoginPage({
             </p>
           </section>
 
-          <Suspense>
+          <Suspense fallback={<AuthFormSkeleton />}>
             <AuthForm mode={mode} notice={notice} />
           </Suspense>
 
