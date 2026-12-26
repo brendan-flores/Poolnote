@@ -75,8 +75,7 @@ export function MemberAddPanel({
     setResults(null);
   }
 
-  async function addGuest(e: React.FormEvent) {
-    e.preventDefault();
+  async function addGuest() {
     const name = guestName.trim();
     if (!name || pendingId) return;
     const err = validateMemberName(name);
@@ -215,11 +214,10 @@ export function MemberAddPanel({
           )}
         </div>
       ) : (
-        <form
+        <div
           id="member-panel-guest"
           role="tabpanel"
           aria-labelledby="member-tab-guest"
-          onSubmit={addGuest}
           className="flex items-center gap-sm"
         >
           <label htmlFor="guest-member-name" className="flex-1 block">
@@ -229,13 +227,21 @@ export function MemberAddPanel({
               type="text"
               value={guestName}
               onChange={(e) => setGuestName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  void addGuest();
+                }
+              }}
               placeholder="Enter guest name (no account)…"
               maxLength={50}
               className="w-full h-10 px-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
             />
           </label>
           <button
-            type="submit"
+            type="button"
+            onClick={() => void addGuest()}
             disabled={pendingId === "guest" || !guestName.trim()}
             className="inline-flex items-center justify-center h-10 px-lg rounded-md bg-accent-container border border-accent/35 text-accent font-label text-label-md font-semibold hover:opacity-90 transition-opacity disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0"
           >
@@ -244,7 +250,7 @@ export function MemberAddPanel({
               {pendingId === "guest" ? "Adding…" : "Add"}
             </span>
           </button>
-        </form>
+        </div>
       )}
     </div>
   );
