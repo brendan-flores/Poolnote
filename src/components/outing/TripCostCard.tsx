@@ -67,7 +67,7 @@ export function TripCostCard({
           <div className="flex items-center justify-between gap-sm whitespace-nowrap">
             <div className="flex items-center gap-xs min-w-0">
               <span className="w-2.5 h-2.5 rounded-full bg-accent shrink-0" aria-hidden="true" />
-              <span className="font-label text-label-md text-on-surface-muted truncate">From Fund</span>
+              <span className="font-label text-label-md text-on-surface-muted">From Fund</span>
             </div>
             <div className="flex items-baseline gap-xs shrink-0 tabular-nums">
               <span className="font-body text-body-sm font-semibold text-on-surface">{potFormatted}</span>
@@ -78,7 +78,7 @@ export function TripCostCard({
           <div className="flex items-center justify-between gap-sm whitespace-nowrap">
             <div className="flex items-center gap-xs min-w-0">
               <span className="w-2.5 h-2.5 rounded-full bg-warning shrink-0" aria-hidden="true" />
-              <span className="font-label text-label-md text-on-surface-muted truncate">Out-of-Pocket</span>
+              <span className="font-label text-label-md text-on-surface-muted">Out-of-Pocket</span>
             </div>
             <div className="flex items-baseline gap-xs shrink-0 tabular-nums">
               <span className="font-body text-body-sm font-semibold text-on-surface">{oopFormatted}</span>

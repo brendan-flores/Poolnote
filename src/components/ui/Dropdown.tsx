@@ -362,7 +362,7 @@ export function DropdownSelect<T extends string>({
                   !isActive && !option.disabled && "text-on-surface hover:bg-surface-subtle/70"
                 )}
               >
-                <span className="flex-1 min-w-0 font-body text-body-sm truncate">{option.label}</span>
+                <span className="flex-1 min-w-0 font-body text-body-sm whitespace-normal break-words [overflow-wrap:anywhere]">{option.label}</span>
                 {isSelected && <Check className="w-4 h-4 shrink-0 text-accent" aria-hidden="true" />}
               </div>
             );
@@ -394,7 +394,7 @@ export function DropdownSelect<T extends string>({
           className
         )}
       >
-        <span className={cn("flex-1 min-w-0 truncate", !selectedOption && "text-placeholder")}>
+        <span className={cn("flex-1 min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]", !selectedOption && "text-placeholder")}>
           {selectedOption ? selectedOption.label : placeholder ?? ""}
         </span>
         <ChevronDown
@@ -444,7 +444,7 @@ export function DropdownMenuItem({
       )}
     >
       {Icon && <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />}
-      <span className="min-w-0 truncate">{label}</span>
+      <span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{label}</span>
     </button>
   );
 }

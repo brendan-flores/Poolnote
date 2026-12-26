@@ -168,12 +168,12 @@ function SettlementRow({
 
   return (
     <tr className={cn("h-11", alt ? "bg-table-row-alt" : "bg-surface", !last && "border-b border-table-divider")}>
-      <td className="pl-lg pr-sm font-body text-body-sm text-on-surface whitespace-nowrap">
+      <td className="pl-lg pr-sm font-body text-body-sm text-on-surface">
         <span className="flex min-w-0 w-full items-center gap-xs">
-          <span className="min-w-0 truncate">{from}</span>
+          <span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{from}</span>
           <ArrowRight className="w-3.5 h-3.5 text-on-surface-muted shrink-0" />
           <span className="sr-only">to</span>
-          <span className="min-w-0 truncate">{to}</span>
+          <span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{to}</span>
         </span>
       </td>
       <td className="px-sm whitespace-nowrap">
