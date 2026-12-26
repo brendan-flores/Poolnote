@@ -3,12 +3,22 @@
 import { useState } from "react";
 import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { formatMinor } from "@/lib/currency";
-import type { CurrencyCode, MemberStanding, Settlement } from "@/types/database";
+import { formatMemberDisplayName } from "@/lib/validation";
+import type { CurrencyCode, MemberStanding, OutingMember, Settlement } from "@/types/database";
 import { cn } from "@/lib/utils";
 
-function memberName(map: Map<string, string>, id: string | null): string {
-  if (id === null) return "Fund";
-  return map.get(id) ?? "Member";
+type TransferSide = { display: string; full: string; isFund: boolean };
+
+function fundSide(): TransferSide {
+  return { display: "Fund", full: "Fund", isFund: true };
+}
+
+function memberSide(member: OutingMember | undefined): TransferSide {
+  return {
+    display: member ? formatMemberDisplayName(member) : "Member",
+    full: member?.name ?? "Member",
+    isFund: false,
+  };
 }
 
 export function SettlementsTable({
@@ -23,7 +33,7 @@ export function SettlementsTable({
   currencyCode: CurrencyCode;
 }) {
   const [open, setOpen] = useState(true);
-  const nameMap = new Map(standings.map((s) => [s.member.id, s.member.name]));
+  const memberMap = new Map(standings.map((s) => [s.member.id, s.member]));
 
   const direct = settlements.filter((s) => s.type === "direct");
   const potMoves = settlements.filter((s) => s.type !== "direct");
@@ -92,7 +102,7 @@ export function SettlementsTable({
                   <SettlementRow
                     key={`d-${i}`}
                     settlement={s}
-                    nameMap={nameMap}
+                    memberMap={memberMap}
                     currencyCode={currencyCode}
                     alt={i % 2 === 1}
                     last={i === direct.length - 1}
@@ -109,7 +119,7 @@ export function SettlementsTable({
                   <SettlementRow
                     key={`p-${i}`}
                     settlement={s}
-                    nameMap={nameMap}
+                    memberMap={memberMap}
                     currencyCode={currencyCode}
                     alt={i % 2 === 1}
                     last={i === potMoves.length - 1}
@@ -145,21 +155,23 @@ export function SettlementsTable({
 
 function SettlementRow({
   settlement: s,
-  nameMap,
+  memberMap,
   currencyCode,
   alt,
   last,
 }: {
   settlement: Settlement;
-  nameMap: Map<string, string>;
+  memberMap: Map<string, OutingMember>;
   currencyCode: CurrencyCode;
   alt: boolean;
   last: boolean;
 }) {
   const isDirect = s.type === "direct";
   const isRepay = s.type === "repay_pot";
-  const from = memberName(nameMap, s.from_member_id);
-  const to = isRepay ? "Fund" : memberName(nameMap, s.to_member_id);
+  const isFromFund = s.from_member_id === null;
+  const isToFund = isRepay || s.to_member_id === null;
+  const from = isFromFund ? fundSide() : memberSide(memberMap.get(s.from_member_id ?? ""));
+  const to = isToFund ? fundSide() : memberSide(memberMap.get(s.to_member_id ?? ""));
   const typeLabel = isDirect ? "Direct" : isRepay ? "To fund" : "From fund";
   const typeClass = isDirect
     ? "bg-warning-container text-warning"
@@ -169,11 +181,11 @@ function SettlementRow({
   return (
     <tr className={cn("h-11", alt ? "bg-table-row-alt" : "bg-surface", !last && "border-b border-table-divider")}>
       <td className="pl-lg pr-sm font-body text-body-sm text-on-surface">
-        <span className="flex min-w-0 w-full items-center gap-xs">
-          <span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{from}</span>
+        <span className="flex min-w-0 w-full flex-nowrap items-center gap-xs" title={`${from.full} → ${to.full}`}>
+          <span className={from.isFund ? "shrink-0 whitespace-nowrap" : "min-w-0 truncate"}>{from.display}</span>
           <ArrowRight className="w-3.5 h-3.5 text-on-surface-muted shrink-0" />
           <span className="sr-only">to</span>
-          <span className="min-w-0 whitespace-normal break-words [overflow-wrap:anywhere]">{to}</span>
+          <span className={to.isFund ? "shrink-0 whitespace-nowrap" : "min-w-0 truncate"}>{to.display}</span>
         </span>
       </td>
       <td className="px-sm whitespace-nowrap">

@@ -47,6 +47,15 @@ export function isRegisteredMember(
   return member.is_guest === false;
 }
 
+export function formatMemberDisplayName(
+  member: Pick<OutingMember, "name" | "user_id" | "is_guest">
+): string {
+  const trimmed = member.name.trim();
+  if (!trimmed) return "Member";
+  if (!isRegisteredMember(member)) return trimmed;
+  return trimmed.split(/\s+/)[0] || trimmed;
+}
+
 /**
  * Normalize + validate member drafts for create/edit flows. Trims names,
  * enforces 1–50 chars, validates optional user_id UUIDs, caps the list at

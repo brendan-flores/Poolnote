@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatMemberDisplayName,
   isRegisteredMember,
   validateMemberDrafts,
 } from "@/lib/validation";
@@ -20,6 +21,41 @@ describe("isRegisteredMember", () => {
   it("falls back to is_guest when user_id is undefined (public snapshot)", () => {
     expect(isRegisteredMember({ is_guest: true })).toBe(false);
     expect(isRegisteredMember({ is_guest: false })).toBe(true);
+  });
+});
+
+describe("formatMemberDisplayName", () => {
+  it("shows only the first name token for registered members (user_id)", () => {
+    expect(
+      formatMemberDisplayName({ name: "Brendan Emmanuel Flores", user_id: UID_A })
+    ).toBe("Brendan");
+  });
+
+  it("shows only the first name token for registered members (public is_guest shape)", () => {
+    expect(
+      formatMemberDisplayName({ name: "Brendan Emmanuel Flores", is_guest: false })
+    ).toBe("Brendan");
+  });
+
+  it("keeps single-word and @username names intact for registered members", () => {
+    expect(formatMemberDisplayName({ name: "@brendan", user_id: UID_A })).toBe("@brendan");
+    expect(formatMemberDisplayName({ name: "Cher", user_id: UID_A })).toBe("Cher");
+  });
+
+  it("trims extra whitespace before taking the first token", () => {
+    expect(
+      formatMemberDisplayName({ name: "  Brendan   Emmanuel Flores  ", user_id: UID_A })
+    ).toBe("Brendan");
+  });
+
+  it("keeps the full trimmed name for guests", () => {
+    expect(
+      formatMemberDisplayName({ name: "  Juan Dela Cruz ", user_id: null, is_guest: true })
+    ).toBe("Juan Dela Cruz");
+  });
+
+  it("falls back to 'Member' for empty names", () => {
+    expect(formatMemberDisplayName({ name: "   ", user_id: null })).toBe("Member");
   });
 });
 

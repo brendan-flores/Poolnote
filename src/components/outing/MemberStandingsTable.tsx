@@ -4,7 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { toast } from "@/lib/toast";
 import { formatMinor } from "@/lib/currency";
-import { isRegisteredMember } from "@/lib/validation";
+import { formatMemberDisplayName, isRegisteredMember } from "@/lib/validation";
 import type { CurrencyCode, MemberDraft, MemberStanding } from "@/types/database";
 import { MemberAvatar } from "./MemberAvatar";
 import { MemberAddPanel, type MemberAddResult } from "./MemberAddPanel";
@@ -160,6 +160,7 @@ export function MemberStandingsTable({
                   net > 0 ? "text-positive" : net < 0 ? "text-warning" : "text-on-surface-muted";
                 const netText = formatMinor(net, currencyCode, { signed: true, compactWhole: true });
                 const isLastRow = i === standings.length - 1;
+                const displayName = formatMemberDisplayName(s.member);
                 const cellBorder = isLastRow ? "" : "border-b border-table-divider";
                 return (
                   <tr
@@ -180,16 +181,17 @@ export function MemberStandingsTable({
                       {rowActionable ? (
                         <button
                           type="button"
+                          title={s.member.name}
                           aria-label={readOnly ? s.member.name : `Edit ${s.member.name}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             activateRow(s);
                           }}
-                          className="flex items-center gap-xs w-full whitespace-nowrap text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          className="flex items-center gap-xs w-full min-w-0 max-w-[120px] sm:max-w-[150px] whitespace-nowrap text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           <MemberAvatar name={s.member.name} index={i} />
-                          <span className="font-label text-label-md font-medium text-on-surface whitespace-nowrap">
-                            {s.member.name}
+                          <span className="font-label text-label-md font-medium text-on-surface min-w-0 truncate">
+                            {displayName}
                           </span>
                           {!isRegisteredMember(s.member) && (
                             <span className="px-1 py-0.5 rounded bg-surface-subtle font-label text-[10px] leading-none text-on-surface-muted shrink-0">
@@ -198,10 +200,10 @@ export function MemberStandingsTable({
                           )}
                         </button>
                       ) : (
-                        <div className="flex items-center gap-xs whitespace-nowrap">
+                        <div className="flex items-center gap-xs w-full min-w-0 max-w-[120px] sm:max-w-[150px] whitespace-nowrap" title={s.member.name}>
                           <MemberAvatar name={s.member.name} index={i} />
-                          <span className="font-label text-label-md font-medium text-on-surface whitespace-nowrap">
-                            {s.member.name}
+                          <span className="font-label text-label-md font-medium text-on-surface min-w-0 truncate">
+                            {displayName}
                           </span>
                           {!isRegisteredMember(s.member) && (
                             <span className="px-1 py-0.5 rounded bg-surface-subtle font-label text-[10px] leading-none text-on-surface-muted shrink-0">
