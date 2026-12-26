@@ -6,7 +6,13 @@ import { useRouter } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { validateEmail, validatePassword } from "@/lib/validation";
+import {
+  classifyLoginIdentifier,
+  normalizeUsername,
+  validateEmail,
+  validatePassword,
+  validateUsername,
+} from "@/lib/validation";
 import {
   PENDING_RESET_EMAIL_KEY,
   RESET_COOLDOWN_SECONDS,
@@ -56,19 +62,30 @@ export function AuthForm({ mode, notice }: { mode: AuthMode; notice?: string }) 
       return;
     }
     const fd = new FormData(e.currentTarget);
-    const email = String(fd.get("email") ?? "").trim();
     const password = String(fd.get("password") ?? "");
 
-    if (mode !== "forgot" && !validateEmail(email)) {
-      setError("Enter a valid email address.");
-      return;
-    }
+    const isSignin = mode === "signin";
+    const rawIdentifier = String(fd.get(isSignin ? "identifier" : "email") ?? "").trim();
+    const email = rawIdentifier;
 
     let fullName = "";
+    let username = "";
     let confirmPassword = "";
     if (mode === "signup") {
       fullName = String(fd.get("fullname") ?? "").trim().slice(0, MAX_FULL_NAME_LENGTH);
+      username = normalizeUsername(String(fd.get("username") ?? ""));
       confirmPassword = String(fd.get("confirm_password") ?? "");
+
+      const usernameResult = validateUsername(username);
+      if (!usernameResult.ok) {
+        setError(usernameResult.error);
+        return;
+      }
+
+      if (!validateEmail(email)) {
+        setError("Enter a valid email address.");
+        return;
+      }
       const pwError = validatePassword(password);
       if (pwError) {
         setError(pwError);
@@ -78,6 +95,18 @@ export function AuthForm({ mode, notice }: { mode: AuthMode; notice?: string }) 
         setError("Passwords do not match.");
         return;
       }
+    } else if (isSignin) {
+      if (classifyLoginIdentifier(rawIdentifier).type === "invalid") {
+        setError("Enter a valid email or username.");
+        return;
+      }
+      if (!password) {
+        setError("Enter your password.");
+        return;
+      }
+    } else if (!validateEmail(email)) {
+      setError("Enter a valid email address.");
+      return;
     }
 
     setPending(true);
@@ -99,14 +128,36 @@ export function AuthForm({ mode, notice }: { mode: AuthMode; notice?: string }) 
       }
 
       if (mode === "signup") {
+        // Check username availability before creating the account.
+        try {
+          const availRes = await fetch("/api/auth/username-available", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ username }),
+          });
+          const avail = (await availRes.json()) as {
+            available?: boolean;
+            error?: string;
+          };
+          if (!availRes.ok || avail.available !== true) {
+            setError(avail.error || "That username is already taken.");
+            return;
+          }
+        } catch {
+          setError("Could not check username availability. Try again.");
+          return;
+        }
+
         // Direct Supabase signup: the auth user is created immediately and a
         // confirmation email carries a 6-digit OTP. Only the email (never the
         // password or name) is kept client-side.
+        const metadata: Record<string, string> = {};
+        if (fullName.length > 0) metadata.full_name = fullName;
+        metadata.username = username;
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options:
-            fullName.length > 0 ? { data: { full_name: fullName } } : undefined,
+          options: { data: metadata },
         });
         if (error) {
           setError(
@@ -136,8 +187,18 @@ export function AuthForm({ mode, notice }: { mode: AuthMode; notice?: string }) 
         return;
       }
 
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
+      // Username-or-email sign-in goes through the server route so usernames
+      // can be resolved without exposing account emails to the client.
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ identifier: rawIdentifier, password }),
+      });
+      const result = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || result.ok !== true) {
+        setError(result.error || "Invalid email/username or password.");
+        return;
+      }
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
@@ -225,16 +286,44 @@ export function AuthForm({ mode, notice }: { mode: AuthMode; notice?: string }) 
           </div>
         )}
 
+        {mode === "signup" && (
+          <div>
+            <label htmlFor="username-input" className={LABEL_CLASS}>
+              Username
+            </label>
+            <div className="relative">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-md flex items-center font-body text-body-md text-on-surface-muted"
+              >
+                @
+              </span>
+              <input
+                id="username-input"
+                name="username"
+                type="text"
+                autoComplete="username"
+                placeholder="carla_s"
+                required
+                className={`${INPUT_CLASS} pl-8`}
+              />
+            </div>
+            <p className="font-label text-label-sm text-on-surface-muted mt-xs">
+              Use this or your email to sign in, and let friends find you.
+            </p>
+          </div>
+        )}
+
         <div>
           <label htmlFor="email-input" className={LABEL_CLASS}>
-            Email
+            {mode === "signin" ? "Email or username" : "Email"}
           </label>
           <input
             id="email-input"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
+            name={mode === "signin" ? "identifier" : "email"}
+            type={mode === "signin" ? "text" : "email"}
+            autoComplete={mode === "signin" ? "username" : "email"}
+            placeholder={mode === "signin" ? "you@example.com or @username" : "you@example.com"}
             required
             className={INPUT_CLASS}
           />

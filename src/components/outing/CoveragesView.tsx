@@ -143,7 +143,7 @@ export function CoveragesView({
                       index={memberIndex.get(b.from_member_id) ?? 0}
                       size="sm"
                     />
-                    <span className="font-body text-body-sm font-medium text-on-surface truncate">
+                    <span className="font-body text-body-sm font-medium text-on-surface whitespace-normal break-words [overflow-wrap:anywhere]">
                       {b.from_member_name}
                     </span>
                     <span className="font-label text-label-md text-on-surface-muted px-xs shrink-0">
@@ -154,7 +154,7 @@ export function CoveragesView({
                       index={memberIndex.get(b.to_member_id) ?? 0}
                       size="sm"
                     />
-                    <span className="font-body text-body-sm font-medium text-on-surface truncate">
+                    <span className="font-body text-body-sm font-medium text-on-surface whitespace-normal break-words [overflow-wrap:anywhere]">
                       {b.to_member_name}
                     </span>
                   </div>
@@ -272,10 +272,10 @@ export function CoveragesView({
                         />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-body text-body-sm font-semibold text-on-surface truncate">
+                        <h3 className="font-body text-body-sm font-semibold text-on-surface whitespace-normal break-words [overflow-wrap:anywhere]">
                           {by?.name ?? "Member"} covered for {forMember?.name ?? "Member"}
                         </h3>
-                        <p className="font-label text-label-sm text-on-surface-muted truncate">
+                        <p className="font-label text-label-sm text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere]">
                           {meta}
                         </p>
                       </div>

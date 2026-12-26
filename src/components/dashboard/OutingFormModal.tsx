@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Link2, X } from "lucide-react";
+import { BadgeCheck, Link2, X } from "lucide-react";
 import { DropdownSelect } from "@/components/ui/Dropdown";
 import { toast } from "@/lib/toast";
 import { FormModal } from "@/components/ui/FormModal";
+import { MemberAddPanel } from "@/components/outing/MemberAddPanel";
 import { CURRENCY_PRESETS, CURRENCY_CODES } from "@/lib/currency";
-import type { CurrencyCode } from "@/types/database";
+import type { CurrencyCode, MemberDraft } from "@/types/database";
 import { createOuting, updateOuting } from "@/app/dashboard/actions";
-import { validateMemberName } from "@/lib/validation";
+import { validateMemberDrafts } from "@/lib/validation";
+import { getNavPushOptions } from "@/lib/navigation-transitions";
 
 export interface OutingFormInitial {
   id?: string;
@@ -33,8 +35,9 @@ export function OutingFormModal({
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [currency, setCurrency] = useState<CurrencyCode>(initial?.currency_code ?? "PHP");
-  const [members, setMembers] = useState<string[]>(initial?.member_names ?? []);
-  const [memberInput, setMemberInput] = useState("");
+  const [members, setMembers] = useState<MemberDraft[]>(
+    (initial?.member_names ?? []).map((name) => ({ name, user_id: null }))
+  );
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,26 +49,21 @@ export function OutingFormModal({
       setTitle(initial?.title ?? "");
       setDescription(initial?.description ?? "");
       setCurrency(initial?.currency_code ?? "PHP");
-      setMembers(initial?.member_names ?? []);
-      setMemberInput("");
+      setMembers((initial?.member_names ?? []).map((name) => ({ name, user_id: null })));
       setError(null);
     }
   }
 
-  function addMember() {
-    const name = memberInput.trim();
-    if (!name) return;
-    const err = validateMemberName(name);
-    if (err) {
-      toast.error(err);
-      return;
-    }
-    if (members.some((m) => m.toLowerCase() === name.toLowerCase())) {
-      toast.error("That name is already added.");
-      return;
-    }
-    setMembers((ms) => [...ms, name]);
-    setMemberInput("");
+  async function handleAddMember(draft: MemberDraft) {
+    const candidate = [...members, draft];
+    const result = validateMemberDrafts(candidate);
+    if (!result.ok) return { ok: false as const, error: result.error };
+    setMembers(result.value);
+    return { ok: true as const };
+  }
+
+  function removeMember(index: number) {
+    setMembers((ms) => ms.filter((_, i) => i !== index));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -74,7 +72,7 @@ export function OutingFormModal({
     setPending(true);
     const result = isEdit
       ? await updateOuting({ id: initial!.id!, title, description, currency_code: currency })
-      : await createOuting({ title, description, currency_code: currency, member_names: members });
+      : await createOuting({ title, description, currency_code: currency, members });
     setPending(false);
     if (!result.ok) {
       setError(result.error);
@@ -82,7 +80,7 @@ export function OutingFormModal({
     }
     toast.success(isEdit ? "Outing updated." : "Outing created.");
     onOpenChange(false);
-    if (!isEdit && result.id) router.push(`/outings/${result.id}`);
+    if (!isEdit && result.id) router.push(`/outings/${result.id}`, getNavPushOptions("forward"));
   }
 
   return (
@@ -165,56 +163,62 @@ export function OutingFormModal({
         {!isEdit && (
           <div className="flex flex-col gap-sm">
             <div className="flex items-center justify-between gap-sm">
-              <span className="font-label text-label-md text-on-surface-muted">Members (optional)</span>
+              <span className="font-label text-label-md text-on-surface-muted">Members</span>
               <span className="font-label text-label-sm text-on-surface-muted tabular-nums">
                 {members.length} added
               </span>
             </div>
-            <div className="flex items-center gap-sm">
-              <input
-                type="text"
-                value={memberInput}
-                onChange={(e) => setMemberInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addMember();
-                  }
-                }}
-                placeholder="Add friend&apos;s name…"
-                maxLength={50}
-                className="flex-1 h-10 px-md rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={addMember}
-                className="inline-flex items-center justify-center h-10 px-lg rounded-md bg-accent-container border border-accent/35 text-accent hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent shrink-0"
-              >
-                <span className="font-label text-label-md font-semibold">Add</span>
-              </button>
-            </div>
+
+            <MemberAddPanel
+              addedUserIds={members
+                .map((m) => m.user_id)
+                .filter((id): id is string => Boolean(id))}
+              onAddMember={handleAddMember}
+            />
+
             {members.length > 0 && (
               <div className="flex flex-wrap items-center gap-sm">
-                {members.map((m) => (
-                  <span
-                    key={m}
-                    className="inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface"
-                  >
-                    <span className="font-label text-label-md">{m}</span>
-                    <button
-                      type="button"
-                      aria-label={`Remove ${m}`}
-                      onClick={() => setMembers((ms) => ms.filter((x) => x !== m))}
-                      className="inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface"
+                {members.map((m, i) => {
+                  const registered = Boolean(m.user_id);
+                  return (
+                    <span
+                      key={`${m.user_id ?? "guest"}-${i}`}
+                      className={
+                        registered
+                          ? "inline-flex items-center gap-xs h-8 pl-sm pr-sm rounded-full bg-accent-container/70 border border-accent/30 text-primary"
+                          : "inline-flex items-center gap-xs h-8 pl-md pr-sm rounded-full bg-surface-subtle border border-outline text-on-surface"
+                      }
                     >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </span>
-                ))}
+                      {registered && (
+                        <BadgeCheck className="w-3.5 h-3.5 text-accent shrink-0" aria-hidden="true" />
+                      )}
+                      <span className="font-label text-label-md font-medium break-words">
+                        {m.name}
+                      </span>
+                      {registered && m.username && (
+                        <span className="font-mono text-[11px] text-accent">@{m.username}</span>
+                      )}
+                      {!registered && (
+                        <span className="font-label text-[10px] font-semibold uppercase tracking-wide text-on-surface-muted bg-surface px-1.5 py-0.5 rounded border border-outline">
+                          Guest
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${m.name}`}
+                        onClick={() => removeMember(i)}
+                        className="inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-muted hover:text-on-surface"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  );
+                })}
               </div>
             )}
+
             <p className="font-label text-label-sm text-on-surface-muted">
-              You can add, rename, or remove friends anytime later.
+              Registered users get this outing in their Joined Activities automatically. Guests can view via share link.
             </p>
           </div>
         )}

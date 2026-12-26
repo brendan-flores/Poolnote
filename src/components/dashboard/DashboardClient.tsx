@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Users } from "lucide-react";
 import { TicketMark } from "@/components/brand/TicketMark";
 import { AccountMenu } from "./AccountMenu";
 import { OutingCard } from "./OutingCard";
+import { JoinedActivityCard } from "./JoinedActivityCard";
 import { OutingFormModal } from "./OutingFormModal";
 import type { DashboardOuting } from "@/app/dashboard/page";
+import type { JoinedOutingSummary } from "@/types/database";
 
 type TabKey = "active" | "archived";
 
@@ -41,14 +43,20 @@ function SearchInput({
 
 export function DashboardClient({
   outings,
+  joinedOutings,
   userName,
   userEmail,
   userInitials,
+  userUsername,
+  userFullName,
 }: {
   outings: DashboardOuting[];
+  joinedOutings: JoinedOutingSummary[];
   userName: string;
   userEmail: string;
   userInitials: string;
+  userUsername: string | null;
+  userFullName: string | null;
 }) {
   const [tab, setTab] = useState<TabKey>("active");
   const [query, setQuery] = useState("");
@@ -99,7 +107,13 @@ export function DashboardClient({
               POOLNOTE
             </span>
           </div>
-          <AccountMenu name={userName} email={userEmail} initials={userInitials} />
+          <AccountMenu
+            name={userName}
+            email={userEmail}
+            initials={userInitials}
+            username={userUsername}
+            fullName={userFullName}
+          />
         </header>
 
         <div className="px-lg pt-lg flex items-center justify-between gap-sm">
@@ -154,7 +168,7 @@ export function DashboardClient({
             id="panel-active"
             aria-labelledby="tab-active"
             tabIndex={0}
-            className={tab === "active" ? "flex flex-col gap-md" : "hidden"}
+            className={tab === "active" ? "panel-enter flex flex-col gap-md" : "hidden"}
           >
             <SearchInput query={query} onChange={setQuery} />
 
@@ -203,7 +217,7 @@ export function DashboardClient({
             id="panel-archived"
             aria-labelledby="tab-archived"
             tabIndex={0}
-            className={tab === "archived" ? "flex flex-col gap-md" : "hidden"}
+            className={tab === "archived" ? "panel-enter flex flex-col gap-md" : "hidden"}
           >
             <SearchInput query={query} onChange={setQuery} />
 
@@ -224,6 +238,51 @@ export function DashboardClient({
             )}
           </div>
         </main>
+
+        {/* Joined Activities: outings where another organizer added this user */}
+        <section
+          id="joined-activities-section"
+          className="px-lg pb-xl pt-sm border-t border-table-divider flex flex-col gap-xs"
+          aria-labelledby="joined-heading"
+        >
+          <div className="flex items-center gap-xs">
+            <h2 id="joined-heading" className="font-title text-title-md text-on-surface">
+              Joined Activities
+            </h2>
+            <span className="inline-flex items-center justify-center h-5 px-2 rounded-full bg-surface-subtle text-on-surface-muted font-label text-label-sm font-semibold tabular-nums">
+              {joinedOutings.length}
+            </span>
+          </div>
+          <p className="font-label text-label-sm text-on-surface-muted">
+            Outings where you were added as a member by another organizer.
+          </p>
+
+          {joinedOutings.length > 0 ? (
+            <div className="max-h-[320px] overflow-y-auto flex flex-col gap-sm pr-0.5">
+              {joinedOutings.map((j) => (
+                <JoinedActivityCard key={j.outing.id} data={j} />
+              ))}
+            </div>
+          ) : (
+            <div className="bg-surface border border-dashed border-divider rounded-xl p-lg text-center flex flex-col items-center gap-xs">
+              <span className="w-10 h-10 rounded-full bg-surface-subtle text-on-surface-muted flex items-center justify-center mb-xs">
+                <Users className="w-5 h-5" aria-hidden="true" />
+              </span>
+              <p className="font-title text-title-sm text-on-surface">No joined activities yet</p>
+              <p className="font-label text-label-sm text-on-surface-muted max-w-[320px]">
+                {userUsername ? (
+                  <>
+                    When an organizer adds{" "}
+                    <span className="font-mono text-on-surface">@{userUsername}</span> to an
+                    outing, it will appear here automatically.
+                  </>
+                ) : (
+                  "Set a @username in Account settings so organizers can find and add you."
+                )}
+              </p>
+            </div>
+          )}
+        </section>
       </div>
 
       <OutingFormModal open={newOpen} onOpenChange={setNewOpen} />

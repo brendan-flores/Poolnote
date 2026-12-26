@@ -431,7 +431,7 @@ export function ExpenseModal({
                   <div key={s.member_id} className={cn("px-md py-sm flex items-center justify-between gap-sm", i % 2 === 1 && "bg-table-row-alt")}>
                     <div className="flex items-center gap-sm min-w-0">
                       <MemberAvatar name={m.name} index={memberIndex.get(m.id) ?? 0} size="lg" className="w-7 h-7" />
-                      <span className="font-body text-body-md text-on-surface truncate">{m.name}</span>
+                      <span className="font-body text-body-md text-on-surface whitespace-normal break-words [overflow-wrap:anywhere]">{m.name}</span>
                     </div>
                     <span className="font-body text-body-sm text-on-surface tabular-nums">
                       {formatMinor(s.share_cents, currencyCode)}
@@ -481,7 +481,7 @@ export function ExpenseModal({
                           className="w-4 h-4 accent-[#1E5C8A]"
                         />
                         <MemberAvatar name={m.name} index={memberIndex.get(m.id) ?? 0} size="lg" className="w-7 h-7" />
-                        <span className="font-body text-body-md text-on-surface truncate">{m.name}</span>
+                        <span className="font-body text-body-md text-on-surface whitespace-normal break-words [overflow-wrap:anywhere]">{m.name}</span>
                       </span>
                       {checked && share !== undefined && totalMinor !== null && (
                         <span className="font-body text-body-sm text-on-surface-muted tabular-nums">
@@ -504,7 +504,7 @@ export function ExpenseModal({
                     <div key={m.id} className={cn("px-md py-sm flex items-center justify-between gap-sm", i % 2 === 1 && "bg-table-row-alt")}>
                       <div className="flex items-center gap-sm min-w-0">
                         <MemberAvatar name={m.name} index={memberIndex.get(m.id) ?? 0} size="lg" className="w-7 h-7" />
-                        <span className="font-body text-body-md text-on-surface truncate">{m.name}</span>
+                        <span className="font-body text-body-md text-on-surface whitespace-normal break-words [overflow-wrap:anywhere]">{m.name}</span>
                       </div>
                       <div className="w-28 h-9 px-sm rounded-md bg-table-row-alt border border-input-border flex items-center justify-between gap-xs shrink-0 focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
                         <span className="font-label text-label-md text-on-surface-muted select-none">{preset.symbol}</span>

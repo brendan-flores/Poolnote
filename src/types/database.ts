@@ -33,7 +33,27 @@ export interface OutingMember {
   id: string;
   outing_id: string;
   name: string;
+  user_id?: string | null; // linked Poolnote account; null/undefined = guest
+  username?: string | null; // resolved from profiles when user_id is set
+  is_guest?: boolean; // public snapshot flag (user_id is never exposed there)
   sort_order: number;
+  created_at: string;
+}
+
+/** Member as picked in create/edit UIs before it is persisted. */
+export interface MemberDraft {
+  name: string;
+  user_id?: string | null;
+  username?: string | null;
+}
+
+/** A bank/e-wallet account tracked for a single outing. */
+export interface OutingFundAccount {
+  id: string;
+  outing_id?: string;
+  account_label: string;
+  holder_member_id: string | null;
+  holder_name: string | null;
   created_at: string;
 }
 
@@ -44,6 +64,9 @@ export interface Contribution {
   amount_cents: number;
   payment_method: PaymentMethod;
   destination?: string | null;
+  fund_account_id?: string | null;
+  holder_member_id?: string | null;
+  holder_name?: string | null;
   note: string | null;
   contributed_at: string; // YYYY-MM-DD
   created_at: string;
@@ -91,11 +114,20 @@ export interface ExpenseSplit {
   share_cents: number;
 }
 
+export interface Profile {
+  id: string;
+  username: string | null;
+  full_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface PublicOutingSnapshot {
   outing: Omit<Outing, "owner_id">;
   members: OutingMember[];
   contributions: Contribution[];
   contribution_coverages?: ContributionCoverage[];
+  fund_accounts?: OutingFundAccount[];
   expenses: Expense[];
   expense_splits: ExpenseSplit[];
 }
@@ -107,6 +139,17 @@ export interface DashboardOutingSummary extends Omit<Outing, "owner_id"> {
   pot_remaining_cents: number;
   total_trip_cost_cents: number;
   is_settled: boolean;
+}
+
+/** An outing the signed-in user belongs to but does not own. */
+export interface JoinedOutingSummary {
+  outing: Omit<Outing, "owner_id">;
+  member_count: number;
+  organizer_username: string | null;
+  organizer_name: string | null;
+  is_settled: boolean;
+  is_auto_settled: boolean;
+  holder_summary?: string | null;
 }
 
 export interface MemberStanding {

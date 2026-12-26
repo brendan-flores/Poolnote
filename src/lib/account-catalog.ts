@@ -13,9 +13,7 @@ export const ACCOUNT_GROUPS: readonly AccountCatalogGroup[] = [
   {
     category: "CASH",
     items: [
-      { name: "Cash in hand", display: "Cash in hand", aliases: "cash in hand physical cash pocket cash" },
-      { name: "Coins & loose change", display: "Coins & loose change", aliases: "coins loose change pocket change" },
-      { name: "Safe deposit box", display: "Safe deposit box", aliases: "safe deposit box deposit box vault" },
+      { name: "Cash", display: "Cash", aliases: "cash in hand physical cash pocket cash coins loose change safe deposit box deposit box vault" },
     ],
   },
   {

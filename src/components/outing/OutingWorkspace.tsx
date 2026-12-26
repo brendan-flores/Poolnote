@@ -34,10 +34,12 @@ import type {
   Expense,
   ExpenseSplit,
   Outing,
+  OutingFundAccount,
   OutingLedger,
   OutingMember,
 } from "@/types/database";
 import { cn } from "@/lib/utils";
+import { getNavPushOptions } from "@/lib/navigation-transitions";
 
 type Tab = "overview" | "ledger" | "coverages";
 type DesktopPanel = "ledger" | "coverages";
@@ -47,17 +49,25 @@ export function OutingWorkspace({
   members,
   contributions,
   contributionCoverages = [],
+  fundAccounts = [],
   expenses,
   splits,
   ledger,
+  readOnly = false,
+  organizerLabel = null,
 }: {
   outing: Outing;
   members: OutingMember[];
   contributions: Contribution[];
   contributionCoverages?: ContributionCoverage[];
+  fundAccounts?: OutingFundAccount[];
   expenses: Expense[];
   splits: ExpenseSplit[];
   ledger: OutingLedger;
+  /** Authenticated member view: no CRUD, settings, or share-token controls. */
+  readOnly?: boolean;
+  /** e.g. "@carla_s" or "Carla Reyes" — shown as "Organized by …". */
+  organizerLabel?: string | null;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("overview");
@@ -164,8 +174,11 @@ export function OutingWorkspace({
       shareToken={shareToken}
       copied={copied}
       onCopy={copyLink}
-      onBack={() => router.push("/dashboard")}
+      onBack={() => router.push("/dashboard", getNavPushOptions("back"))}
+      readOnly={readOnly}
+      organizerLabel={organizerLabel}
       optionsMenu={
+        readOnly ? undefined : (
         <DropdownMenu
           align="end"
           menuLabel="Outing options"
@@ -201,6 +214,7 @@ export function OutingWorkspace({
             onSelect: () => setSettingsTarget(item.key as SettingsTarget),
           }))}
         />
+        )
       }
     />
   );
@@ -210,9 +224,9 @@ export function OutingWorkspace({
 
   const canAddCoverage = members.length >= 2;
   const showMobileBottomBar =
-    tab === "overview" || (tab === "coverages" && canAddCoverage);
+    !readOnly && (tab === "overview" || (tab === "coverages" && canAddCoverage));
 
-  const overviewActionButtons = (
+  const overviewActionButtons = !readOnly ? (
     <div className="grid w-full grid-cols-2 gap-sm">
       <button
         type="button"
@@ -233,9 +247,9 @@ export function OutingWorkspace({
         <span className="font-body text-body-sm font-semibold whitespace-nowrap">Expense</span>
       </button>
     </div>
-  );
+  ) : null;
 
-  const coverageActionButton = canAddCoverage ? (
+  const coverageActionButton = !readOnly && canAddCoverage ? (
     <button
       type="button"
       aria-label="Cover a member's share"
@@ -248,21 +262,36 @@ export function OutingWorkspace({
   ) : null;
 
   const overviewPanel = (
-    <div className={cn("flex-col gap-md pt-md lg:pt-0 lg:py-0", tab === "overview" ? "flex" : "hidden lg:flex")}>
+    <div className={cn("panel-enter flex-col gap-md pt-md lg:pt-0 lg:py-0", tab === "overview" ? "flex" : "hidden lg:flex")}>
       <div className="hidden lg:block">{overviewActionButtons}</div>
       <TripCostCard ledger={ledger} currencyCode={outing.currency_code} />
       <FundLocationsCard
         contributions={contributions}
         coverages={contributionCoverages}
         currencyCode={outing.currency_code}
+        outingId={readOnly ? undefined : outing.id}
+        fundAccounts={fundAccounts}
+        members={members}
+        readOnly={readOnly}
       />
       <MemberStandingsTable
         standings={ledger.member_standings}
         currencyCode={outing.currency_code}
         outingId={outing.id}
-        onAddMember={(name) => addMember(outing.id, name)}
-        onRenameMember={(memberId, name) => renameMember(memberId, outing.id, name)}
-        onDeleteMember={(memberId) => deleteMember(memberId, outing.id)}
+        readOnly={readOnly}
+        onMemberClick={readOnly ? setMemberFilter : undefined}
+        onAddMember={
+          readOnly
+            ? undefined
+            : (draft) =>
+                addMember({
+                  outingId: outing.id,
+                  name: draft.name,
+                  user_id: draft.user_id ?? null,
+                })
+        }
+        onRenameMember={readOnly ? undefined : (memberId, name) => renameMember(memberId, outing.id, name)}
+        onDeleteMember={readOnly ? undefined : (memberId) => deleteMember(memberId, outing.id)}
       />
       <SettlementsTable
         settlements={ledger.settlements}
@@ -326,7 +355,7 @@ export function OutingWorkspace({
 
       <div
         className={cn(
-          "min-w-0 flex-col gap-md",
+          "panel-enter min-w-0 flex-col gap-md",
           tab === "ledger" ? "flex" : "hidden",
           desktopPanel === "ledger" ? "lg:flex" : "lg:hidden"
         )}
@@ -337,9 +366,11 @@ export function OutingWorkspace({
           members={members}
           contributions={contributions}
           contributionCoverages={contributionCoverages}
+          fundAccounts={fundAccounts}
           expenses={expenses}
           splits={splits}
           currencyCode={outing.currency_code}
+          readOnly={readOnly}
           memberFilter={memberFilter}
           onClearMemberFilter={() => setMemberFilter(null)}
           onEditExpense={(e) => { setEditingExpense(e); setExpenseOpen(true); }}
@@ -351,7 +382,7 @@ export function OutingWorkspace({
 
       <div
         className={cn(
-          "min-w-0 flex-col gap-md",
+          "panel-enter min-w-0 flex-col gap-md",
           tab === "coverages" ? "flex" : "hidden",
           desktopPanel === "coverages" ? "lg:flex" : "lg:hidden"
         )}
@@ -363,6 +394,7 @@ export function OutingWorkspace({
           unpaidCoverageCount={ledger.unpaid_coverage_count}
           members={members}
           currencyCode={outing.currency_code}
+          readOnly={readOnly}
           repayingId={repayingCoverageId}
           onAddCoverage={() => { setEditingCoverage(null); setCoverageOpen(true); }}
           onEditCoverage={(c) => { setEditingCoverage(c); setCoverageOpen(true); }}
@@ -452,7 +484,9 @@ export function OutingWorkspace({
         )}
       </div>
 
-      {/* Modals */}
+      {/* Modals (owner only — never reachable in read-only member view) */}
+      {!readOnly && (
+      <>
       <ContributionModal
         open={contribOpen}
         onOpenChange={(o) => { setContribOpen(o); if (!o) setEditingContribution(null); }}
@@ -461,6 +495,7 @@ export function OutingWorkspace({
         members={members}
         standings={ledger.member_standings}
         potCashRemainingCents={ledger.pot_cash_remaining_cents}
+        fundAccounts={fundAccounts}
         existing={editingContribution}
       />
       <CoverageModal
@@ -510,6 +545,8 @@ export function OutingWorkspace({
         onConfirm={confirmDeleteEntry}
         body="This entry will be removed and standings will be recalculated."
       />
+      </>
+      )}
     </div>
   );
 }

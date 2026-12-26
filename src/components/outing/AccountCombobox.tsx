@@ -17,6 +17,17 @@ interface AccountOption {
   value: string;
   item?: AccountCatalogEntry;
   custom?: boolean;
+  /** Set when the option maps to a saved outing_fund_accounts row. */
+  accountId?: string;
+}
+
+/** A saved per-outing bank/e-wallet account shown above the catalog. */
+export interface SavedAccountOption {
+  accountId: string;
+  /** Display label, e.g. "BPI · Gab". */
+  label: string;
+  /** Value written to the destination field, e.g. "BPI". */
+  value: string;
 }
 
 export function AccountCombobox({
@@ -28,6 +39,9 @@ export function AccountCombobox({
   ariaLabel,
   ariaLabelledBy,
   disabled = false,
+  savedAccounts,
+  selectedAccountId,
+  onAccountSelect,
 }: {
   id?: string;
   value: string;
@@ -37,6 +51,12 @@ export function AccountCombobox({
   ariaLabel?: string;
   ariaLabelledBy?: string;
   disabled?: boolean;
+  /** Per-outing saved accounts pinned above the static catalog. */
+  savedAccounts?: SavedAccountOption[];
+  /** Currently selected saved account id (for checkmark state). */
+  selectedAccountId?: string | null;
+  /** Called with the account id (or null for catalog/custom picks). */
+  onAccountSelect?: (accountId: string | null) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
@@ -62,19 +82,26 @@ export function AccountCombobox({
   });
   useDismiss({ open, anchorRef: triggerRef, panelRef, onClose: closeMenu });
 
-  const groups = React.useMemo(
-    () =>
-      filterAccountGroups(query).map((group) => ({
-        category: group.category,
-        options: group.items.map((item): AccountOption => ({
-          key: `${group.category}:${item.name}`,
-          label: item.name,
-          value: item.display,
-          item,
-        })),
+  const groups = React.useMemo(() => {
+    const catalogGroups = filterAccountGroups(query).map((group) => ({
+      category: group.category,
+      options: group.items.map((item): AccountOption => ({
+        key: `${group.category}:${item.name}`,
+        label: item.name,
+        value: item.display,
+        item,
       })),
-    [query]
-  );
+    }));
+    const saved = (savedAccounts ?? []).map((account): AccountOption => ({
+      key: `saved:${account.accountId}`,
+      label: account.label,
+      value: account.value,
+      accountId: account.accountId,
+    }));
+    return saved.length > 0
+      ? [{ category: "THIS OUTING", options: saved }, ...catalogGroups]
+      : catalogGroups;
+  }, [query, savedAccounts]);
 
   const trimmedQuery = query.trim();
   const showCustom = trimmedQuery.length > 0 && !hasExactAccountMatch(trimmedQuery);
@@ -89,9 +116,17 @@ export function AccountCombobox({
   );
 
   const isOptionSelected = React.useCallback(
-    (option: AccountOption) =>
-      option.value === value.trim() || option.item?.name === value.trim(),
-    [value]
+    (option: AccountOption) => {
+      if (option.accountId && selectedAccountId !== undefined) {
+        return option.accountId === selectedAccountId;
+      }
+      return (
+        !option.accountId &&
+        (selectedAccountId === undefined || selectedAccountId === null) &&
+        (option.value === value.trim() || option.item?.name === value.trim())
+      );
+    },
+    [value, selectedAccountId]
   );
 
   React.useEffect(() => {
@@ -123,9 +158,10 @@ export function AccountCombobox({
   const selectOption = React.useCallback(
     (option: AccountOption) => {
       onChange(option.value);
+      onAccountSelect?.(option.accountId ?? null);
       closeMenu();
     },
-    [closeMenu, onChange]
+    [closeMenu, onChange, onAccountSelect]
   );
 
   const moveActive = React.useCallback(
@@ -205,10 +241,10 @@ export function AccountCombobox({
         {option.custom ? (
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
             <Plus className="h-4 w-4 shrink-0 text-on-surface-muted" />
-            <span className="truncate">{option.label}</span>
+            <span className="whitespace-normal break-words">{option.label}</span>
           </span>
         ) : (
-          <span className="min-w-0 flex-1 truncate">{option.label}</span>
+          <span className="min-w-0 flex-1 whitespace-normal break-words">{option.label}</span>
         )}
         {selected ? <Check className="h-4 w-4 shrink-0 text-accent" /> : null}
       </button>
@@ -285,7 +321,7 @@ export function AccountCombobox({
         )}
       >
         {Icon ? <Icon className="h-4 w-4 shrink-0 text-on-surface-muted" /> : null}
-        <span className={cn("min-w-0 flex-1 truncate", !value.trim() && "text-placeholder")}>
+        <span className={cn("min-w-0 flex-1 whitespace-normal break-words [overflow-wrap:anywhere]", !value.trim() && "text-placeholder")}>
           {value.trim() || placeholder}
         </span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 text-on-surface-muted transition-transform", open && "rotate-180")} />

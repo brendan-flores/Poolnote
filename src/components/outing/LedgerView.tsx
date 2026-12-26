@@ -6,12 +6,14 @@ import { DropdownSelect } from "@/components/ui/Dropdown";
 import { formatMinor } from "@/lib/currency";
 import { formatUpperDate, formatShortDate } from "@/lib/dates";
 import { paymentMethodLabel } from "@/lib/payment-methods";
+import { resolveHolderDisplay } from "@/lib/validation";
 import type {
   Contribution,
   ContributionCoverage,
   CurrencyCode,
   Expense,
   ExpenseSplit,
+  OutingFundAccount,
   OutingMember,
 } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -28,6 +30,7 @@ export function LedgerView({
   members,
   contributions,
   contributionCoverages = [],
+  fundAccounts = [],
   expenses,
   splits,
   currencyCode,
@@ -43,6 +46,7 @@ export function LedgerView({
   members: OutingMember[];
   contributions: Contribution[];
   contributionCoverages?: ContributionCoverage[];
+  fundAccounts?: OutingFundAccount[];
   expenses: Expense[];
   splits: ExpenseSplit[];
   currencyCode: CurrencyCode;
@@ -63,6 +67,29 @@ export function LedgerView({
     const m = new Map(members.map((x) => [x.id, x.name]));
     return (id: string | null) => (id ? m.get(id) ?? "Member" : "Fund");
   }, [members]);
+
+  const membersById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members]);
+  const accountsById = useMemo(() => new Map(fundAccounts.map((a) => [a.id, a])), [fundAccounts]);
+
+  /** Holder label for a contribution: own holder fields, else linked account's. */
+  const contributionHolder = useCallback(
+    (c: Contribution): string | null => {
+      const direct = resolveHolderDisplay(c, membersById)?.label ?? null;
+      if (direct) return direct;
+      const account = c.fund_account_id ? accountsById.get(c.fund_account_id) : undefined;
+      return account ? resolveHolderDisplay(account, membersById)?.label ?? null : null;
+    },
+    [accountsById, membersById]
+  );
+
+  /** Location label: linked account label wins over free-text destination. */
+  const contributionLocation = useCallback(
+    (c: Contribution): string => {
+      const account = c.fund_account_id ? accountsById.get(c.fund_account_id) : undefined;
+      return account?.account_label ?? c.destination?.trim() ?? "";
+    },
+    [accountsById]
+  );
 
   const memberIndex = useMemo(() => {
     const sorted = [...members].sort((a, b) => a.sort_order - b.sort_order || a.id.localeCompare(b.id));
@@ -146,6 +173,8 @@ export function LedgerView({
                     memberName(entry.contribution.member_id),
                     paymentMethodLabel(entry.contribution.payment_method),
                     entry.contribution.payment_method,
+                    contributionHolder(entry.contribution) ?? "",
+                    contributionLocation(entry.contribution),
                     entry.contribution.destination ?? "",
                     entry.contribution.note ?? "",
                   ];
@@ -153,7 +182,7 @@ export function LedgerView({
         }
         return true;
       }),
-    [entries, memberMatches, memberId, typeFilter, q, memberName]
+    [entries, memberMatches, memberId, typeFilter, q, memberName, contributionHolder, contributionLocation]
   );
 
   // group by date
@@ -253,6 +282,10 @@ export function LedgerView({
     splitLabel,
     memberName,
     members,
+    membersById,
+    accountsById,
+    contributionHolder,
+    contributionLocation,
     memberIndex,
     splitsByExpense,
     currencyCode,
@@ -277,7 +310,7 @@ export function LedgerView({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search entries or banks..."
+              placeholder="Search entries, holders, banks..."
               className="w-full h-10 pl-9 pr-md rounded-lg bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
             />
           </label>
@@ -438,6 +471,10 @@ type RowCtx = {
   splitLabel: (e: Entry) => string;
   memberName: (id: string | null) => string;
   members: OutingMember[];
+  membersById: Map<string, OutingMember>;
+  accountsById: Map<string, OutingFundAccount>;
+  contributionHolder: (c: Contribution) => string | null;
+  contributionLocation: (c: Contribution) => string;
   memberIndex: Map<string, number>;
   splitsByExpense: Map<string, ExpenseSplit[]>;
   currencyCode: CurrencyCode;
@@ -515,15 +552,17 @@ function EntryAmount({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
 
 function SourceCell({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
   if (entry.kind === "contribution") {
-    const destination = entry.contribution.destination?.trim();
+    const holder = ctx.contributionHolder(entry.contribution);
+    const location = ctx.contributionLocation(entry.contribution);
+    const sub = [holder, location].filter(Boolean).join(" · ");
     return (
       <div className="flex min-w-0 flex-col leading-snug">
         <span className="font-body text-[11px] font-medium text-on-surface whitespace-normal break-words [overflow-wrap:anywhere]">
           {paymentMethodLabel(entry.contribution.payment_method)}
         </span>
-        {destination ? (
+        {sub ? (
           <span className="font-body text-[11px] font-normal text-on-surface-muted whitespace-normal break-words [overflow-wrap:anywhere]">
-            → {destination}
+            → {sub}
           </span>
         ) : null}
       </div>
@@ -536,8 +575,15 @@ function SourceCell({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
   );
 }
 
-function ContributionDetailCard({ contribution }: { contribution: Contribution }) {
-  const destination = contribution.destination?.trim();
+function ContributionDetailCard({
+  contribution,
+  ctx,
+}: {
+  contribution: Contribution;
+  ctx: RowCtx;
+}) {
+  const destination = ctx.contributionLocation(contribution) || contribution.destination?.trim() || "";
+  const holder = ctx.contributionHolder(contribution);
   const note = contribution.note?.trim();
   const rows = [
     {
@@ -549,9 +595,17 @@ function ContributionDetailCard({ contribution }: { contribution: Contribution }
       icon: false,
     },
     {
+      key: "holder",
+      label: "Money holder",
+      hint: "Received by",
+      value: holder || "Unspecified",
+      muted: !holder,
+      icon: false,
+    },
+    {
       key: "destination",
       label: "Destination",
-      hint: "Held in",
+      hint: "Stored in",
       value: destination || "Unspecified",
       muted: !destination,
       icon: true,
@@ -615,9 +669,19 @@ function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
   const splitSum = splitRows.reduce((s, r) => s + r.share, 0);
   const contributionFlow =
     entry.kind === "contribution"
-      ? entry.contribution.destination?.trim()
-        ? `Via ${paymentMethodLabel(entry.contribution.payment_method)} → Held in ${entry.contribution.destination.trim()}`
-        : `Via ${paymentMethodLabel(entry.contribution.payment_method)}`
+      ? (() => {
+          const holder = ctx.contributionHolder(entry.contribution);
+          const location = ctx.contributionLocation(entry.contribution);
+          const held =
+            holder && location
+              ? `Held by ${holder} in ${location}`
+              : holder
+                ? `Held by ${holder}`
+                : location
+                  ? `Held in ${location}`
+                  : "";
+          return `Via ${paymentMethodLabel(entry.contribution.payment_method)}${held ? ` → ${held}` : ""}`;
+        })()
       : "";
   const drawerId = `ledger-drawer-mobile-${ctx.entryKey(entry)}`;
 
@@ -666,7 +730,7 @@ function DetailDrawer({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
               {entry.coverage.repaid_at === null ? "Unpaid" : "Repaid"}
             </p>
           ) : (
-            <ContributionDetailCard contribution={entry.contribution} />
+            <ContributionDetailCard contribution={entry.contribution} ctx={ctx} />
           )}
 
           <div className="border-t border-dashed border-divider pt-2.5 flex items-center justify-between gap-2 whitespace-normal">
@@ -825,9 +889,19 @@ function DetailDrawerDesktop({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
   const splitSum = splitRows.reduce((s, r) => s + r.share, 0);
   const contributionFlow =
     entry.kind === "contribution"
-      ? entry.contribution.destination?.trim()
-        ? `Via ${paymentMethodLabel(entry.contribution.payment_method)} → Held in ${entry.contribution.destination.trim()}`
-        : `Via ${paymentMethodLabel(entry.contribution.payment_method)}`
+      ? (() => {
+          const holder = ctx.contributionHolder(entry.contribution);
+          const location = ctx.contributionLocation(entry.contribution);
+          const held =
+            holder && location
+              ? `Held by ${holder} in ${location}`
+              : holder
+                ? `Held by ${holder}`
+                : location
+                  ? `Held in ${location}`
+                  : "";
+          return `Via ${paymentMethodLabel(entry.contribution.payment_method)}${held ? ` → ${held}` : ""}`;
+        })()
       : "";
   const drawerId = `ledger-drawer-desktop-${ctx.entryKey(entry)}`;
 
@@ -876,7 +950,7 @@ function DetailDrawerDesktop({ entry, ctx }: { entry: Entry; ctx: RowCtx }) {
               {entry.coverage.repaid_at === null ? "Unpaid" : "Repaid"}
             </p>
           ) : (
-            <ContributionDetailCard contribution={entry.contribution} />
+            <ContributionDetailCard contribution={entry.contribution} ctx={ctx} />
           )}
           <div className="border-t border-dashed border-divider pt-2.5 flex items-center justify-between gap-2 whitespace-normal">
             {isExpense ? (

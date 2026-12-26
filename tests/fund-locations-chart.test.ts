@@ -93,4 +93,88 @@ describe("computeFundLocations", () => {
       fillClass: "fill-placeholder",
     });
   });
+
+  it("splits the same destination by holder", () => {
+    const members = [
+      { id: "m1", outing_id: "o", name: "Gab", user_id: "u", username: "gab", is_guest: false, sort_order: 0, created_at: "" },
+      { id: "m2", outing_id: "o", name: "Carla", user_id: null, username: null, is_guest: true, sort_order: 1, created_at: "" },
+    ];
+    const chart = computeFundLocations(
+      [
+        { amount_cents: 500000, destination: "BPI", holder_member_id: "m1" },
+        { amount_cents: 300000, destination: "BPI", holder_name: "Carla" },
+        { amount_cents: 200000, destination: "BPI", holder_member_id: null, holder_name: null },
+      ],
+      [],
+      [],
+      members
+    );
+    expect(chart.slices.map((s) => s.label)).toEqual([
+      "BPI · Gab",
+      "BPI · Carla",
+      "BPI",
+    ]);
+    expect(chart.totalCents).toBe(1000000);
+  });
+
+  it("uses the linked fund account label and falls back to its holder", () => {
+    const members = [
+      { id: "m1", outing_id: "o", name: "Gab", user_id: "u", username: null, is_guest: false, sort_order: 0, created_at: "" },
+    ];
+    const accounts = [
+      { id: "a1", account_label: "BPI", holder_member_id: "m1", holder_name: null, created_at: "" },
+    ];
+    const chart = computeFundLocations(
+      [{ amount_cents: 500000, fund_account_id: "a1", destination: null }],
+      [],
+      accounts,
+      members
+    );
+    expect(chart.slices).toHaveLength(1);
+    expect(chart.slices[0]).toMatchObject({
+      label: "BPI · Gab",
+      amountCents: 500000,
+      accountId: "a1",
+    });
+  });
+
+  it("lists saved accounts with zero pooled funds without skewing percentages", () => {
+    const accounts = [
+      { id: "a1", account_label: "BPI", holder_member_id: null, holder_name: "Gab", created_at: "" },
+      { id: "a2", account_label: "Maya", holder_member_id: null, holder_name: null, created_at: "" },
+    ];
+    const chart = computeFundLocations(
+      [{ amount_cents: 100000, destination: "GCash" }],
+      [],
+      accounts,
+      []
+    );
+    expect(chart.totalCents).toBe(100000);
+    const byLabel = new Map(chart.slices.map((s) => [s.label, s]));
+    expect(byLabel.get("GCash")?.percent).toBe(100);
+    expect(byLabel.get("BPI · Gab")).toMatchObject({
+      amountCents: 0,
+      percent: 0,
+      isTrackedEmpty: true,
+      accountId: "a1",
+      path: "",
+    });
+    expect(byLabel.get("Maya")).toMatchObject({ amountCents: 0, isTrackedEmpty: true });
+  });
+
+  it("shows only tracked-empty legend when nothing is pooled yet", () => {
+    const accounts = [
+      { id: "a1", account_label: "BPI", holder_member_id: null, holder_name: null, created_at: "" },
+    ];
+    const chart = computeFundLocations([], [], accounts, []);
+    expect(chart.mode).toBe("single");
+    expect(chart.totalCents).toBe(0);
+    expect(chart.slices[0]).toMatchObject({
+      label: "BPI",
+      amountCents: 0,
+      percent: 0,
+      isTrackedEmpty: true,
+      path: "",
+    });
+  });
 });

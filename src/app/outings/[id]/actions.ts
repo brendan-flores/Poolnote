@@ -6,7 +6,9 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { isConfirmedUser } from "@/lib/auth/requireConfirmedUser";
 import { parseMajorToMinor } from "@/lib/currency";
 import {
+  reconcileFundAccountLink,
   validateDestination,
+  validateHolderName,
   validateMemberName,
   validateNote,
   validatePaymentMethod,
@@ -16,9 +18,12 @@ import type {
   CurrencyCode,
   ExpenseCategory,
   ExpenseSplitInput,
+  OutingFundAccount,
   SplitType,
 } from "@/types/database";
 import { isValidISODate } from "@/lib/dates";
+import { assertOutingOwner } from "@/lib/auth/assertOutingOwner";
+import { validateMemberDrafts } from "@/lib/validation";
 
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
@@ -33,7 +38,7 @@ async function requireUser() {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) throw new Error("You must be signed in.");
   if (!isConfirmedUser(data.user)) throw new Error("Please verify your email address.");
-  return supabase;
+  return { supabase, user: data.user };
 }
 
 function revalidateOuting(outingId: string) {
@@ -45,25 +50,41 @@ function revalidateOuting(outingId: string) {
 // Members
 // ---------------------------------------------------------------------------
 
-export async function addMember(outingId: string, name: string): Promise<ActionResult> {
-  const err = validateMemberName(name);
-  if (err) return { ok: false, error: err };
+export async function addMember(input: {
+  outingId: string;
+  name: string;
+  user_id?: string | null;
+}): Promise<ActionResult> {
+  const drafts = validateMemberDrafts([
+    { name: input.name, user_id: input.user_id ?? null },
+  ]);
+  if (!drafts.ok) return { ok: false, error: drafts.error };
+  const draft = drafts.value[0];
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, input.outingId, user.id);
+    if (!owner.ok) return owner;
+
     const { data: last } = await supabase
       .from("outing_members")
       .select("sort_order")
-      .eq("outing_id", outingId)
+      .eq("outing_id", input.outingId)
       .order("sort_order", { ascending: false })
       .limit(1)
       .maybeSingle();
     const { error } = await supabase.from("outing_members").insert({
-      outing_id: outingId,
-      name: name.trim(),
+      outing_id: input.outingId,
+      name: draft.name,
+      user_id: draft.user_id ?? null,
       sort_order: (last?.sort_order ?? -1) + 1,
     });
-    if (error) return { ok: false, error: error.message };
-    revalidateOuting(outingId);
+    if (error) {
+      if (error.code === "23505") {
+        return { ok: false, error: "This user is already a member of this outing." };
+      }
+      return { ok: false, error: error.message };
+    }
+    revalidateOuting(input.outingId);
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Failed to add member." };
@@ -74,7 +95,9 @@ export async function renameMember(memberId: string, outingId: string, name: str
   const err = validateMemberName(name);
   if (err) return { ok: false, error: err };
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, outingId, user.id);
+    if (!owner.ok) return owner;
     const { error } = await supabase
       .from("outing_members")
       .update({ name: name.trim() })
@@ -90,9 +113,11 @@ export async function renameMember(memberId: string, outingId: string, name: str
 
 export async function deleteMember(memberId: string, outingId: string): Promise<ActionResult> {
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, outingId, user.id);
+    if (!owner.ok) return owner;
 
-    const [contribs, paidExpenses, splits, coverages] = await Promise.all([
+    const [contribs, paidExpenses, splits, coverages, heldContribs, heldAccounts] = await Promise.all([
       supabase.from("contributions").select("id", { count: "exact", head: true }).eq("member_id", memberId),
       supabase.from("expenses").select("id", { count: "exact", head: true }).eq("paid_by_member_id", memberId),
       supabase.from("expense_splits").select("id", { count: "exact", head: true }).eq("member_id", memberId),
@@ -101,17 +126,29 @@ export async function deleteMember(memberId: string, outingId: string): Promise<
         .select("id", { count: "exact", head: true })
         .eq("outing_id", outingId)
         .or(`covered_by_member_id.eq.${memberId},covered_for_member_id.eq.${memberId}`),
+      supabase
+        .from("contributions")
+        .select("id", { count: "exact", head: true })
+        .eq("outing_id", outingId)
+        .eq("holder_member_id", memberId),
+      supabase
+        .from("outing_fund_accounts")
+        .select("id", { count: "exact", head: true })
+        .eq("outing_id", outingId)
+        .eq("holder_member_id", memberId),
     ]);
 
     const linked =
       (contribs.count ?? 0) +
       (paidExpenses.count ?? 0) +
       (splits.count ?? 0) +
-      (coverages.count ?? 0);
+      (coverages.count ?? 0) +
+      (heldContribs.count ?? 0) +
+      (heldAccounts.count ?? 0);
     if (linked > 0) {
       return {
         ok: false,
-        error: `This member has ${linked} linked record${linked === 1 ? "" : "s"} (contributions, coverages, expenses, or splits). Edit or remove those first.`,
+        error: `This member has ${linked} linked record${linked === 1 ? "" : "s"} (contributions, coverages, expenses, fund accounts, or money-holder links). Edit or remove those first.`,
       };
     }
 
@@ -139,7 +176,10 @@ export async function saveContribution(input: {
   amount_input: string;
   currency_code: CurrencyCode;
   payment_method: string;
-  destination: string;
+  destination?: string | null;
+  fund_account_id?: string | null;
+  holder_member_id?: string | null;
+  holder_name?: string | null;
   note?: string;
   contributed_at: string;
 }): Promise<ActionResult> {
@@ -147,22 +187,66 @@ export async function saveContribution(input: {
   if (amount === null || amount <= 0) return { ok: false, error: "Enter a valid amount greater than zero." };
   const methodResult = validatePaymentMethod(input.payment_method);
   if (!methodResult.ok) return { ok: false, error: methodResult.error };
-  const destinationResult = validateDestination(input.destination);
-  if (!destinationResult.ok) return { ok: false, error: destinationResult.error };
-  const destination = destinationResult.value;
-  if (destination === null) return { ok: false, error: "Destination is required." };
+  const holderNameResult = validateHolderName(input.holder_name);
+  if (!holderNameResult.ok) return { ok: false, error: holderNameResult.error };
+  // A linked member holder always wins; free-text is cleared.
+  const holderMemberId = input.holder_member_id ?? null;
+  const holderName = holderMemberId ? null : holderNameResult.value;
+  let fundAccountId = input.fund_account_id ?? null;
   if (!isValidISODate(input.contributed_at)) return { ok: false, error: "Invalid date." };
   const noteErr = validateNote(input.note);
   if (noteErr) return { ok: false, error: noteErr };
 
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, input.outing_id, user.id);
+    if (!owner.ok) return owner;
+
+    // Resolve the destination: explicit value wins, else derive from the
+    // selected fund account's label.
+    let destination = input.destination?.trim() ?? "";
+    if (fundAccountId) {
+      const { data: account } = await supabase
+        .from("outing_fund_accounts")
+        .select("id,account_label")
+        .eq("id", fundAccountId)
+        .eq("outing_id", input.outing_id)
+        .maybeSingle();
+      if (!account) return { ok: false, error: "Selected account not found for this outing." };
+      const reconciled = reconcileFundAccountLink({
+        fundAccountId,
+        destination,
+        accountLabel: account.account_label,
+      });
+      fundAccountId = reconciled.fundAccountId;
+      destination = reconciled.destination;
+    }
+    if (!destination) return { ok: false, error: "Select a destination." };
+    const destinationResult = validateDestination(destination);
+    if (!destinationResult.ok || destinationResult.value === null) {
+      return { ok: false, error: destinationResult.ok ? "Destination is required." : destinationResult.error };
+    }
+    const finalDestination = destinationResult.value;
+
+    if (holderMemberId) {
+      const { data: holderMember } = await supabase
+        .from("outing_members")
+        .select("id")
+        .eq("id", holderMemberId)
+        .eq("outing_id", input.outing_id)
+        .maybeSingle();
+      if (!holderMember) return { ok: false, error: "Selected holder is not a member of this outing." };
+    }
+
     const row = {
       outing_id: input.outing_id,
       member_id: input.member_id,
       amount_cents: amount,
       payment_method: methodResult.value,
-      destination,
+      destination: finalDestination,
+      fund_account_id: fundAccountId,
+      holder_member_id: holderMemberId,
+      holder_name: holderName,
       note: input.note?.trim() || null,
       contributed_at: input.contributed_at,
     };
@@ -180,7 +264,9 @@ export async function saveContribution(input: {
 
 export async function deleteContribution(contributionId: string, outingId: string): Promise<ActionResult> {
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, outingId, user.id);
+    if (!owner.ok) return owner;
     const { error } = await supabase
       .from("contributions")
       .delete()
@@ -191,6 +277,104 @@ export async function deleteContribution(contributionId: string, outingId: strin
     return { ok: true };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : "Failed to delete contribution." };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fund accounts (per-outing bank / e-wallet accounts)
+// ---------------------------------------------------------------------------
+
+export async function saveFundAccount(input: {
+  outing_id: string;
+  account_label: string;
+  holder_member_id?: string | null;
+  holder_name?: string | null;
+}): Promise<
+  { ok: true; account: OutingFundAccount } | { ok: false; error: string }
+> {
+  const accountLabel = input.account_label.trim();
+  if (accountLabel.length < 1 || accountLabel.length > 80) {
+    return { ok: false, error: "Account label must be 1–80 characters." };
+  }
+  const holderMemberId = input.holder_member_id ?? null;
+  const holderNameResult = validateHolderName(input.holder_name);
+  if (!holderNameResult.ok) return { ok: false, error: holderNameResult.error };
+  const holderName = holderMemberId ? null : holderNameResult.value;
+
+  try {
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, input.outing_id, user.id);
+    if (!owner.ok) return owner;
+
+    if (holderMemberId) {
+      const { data: holderMember } = await supabase
+        .from("outing_members")
+        .select("id")
+        .eq("id", holderMemberId)
+        .eq("outing_id", input.outing_id)
+        .maybeSingle();
+      if (!holderMember) {
+        return { ok: false, error: "Selected holder is not a member of this outing." };
+      }
+    }
+
+    const { data, error } = await supabase
+      .from("outing_fund_accounts")
+      .insert({
+        outing_id: input.outing_id,
+        account_label: accountLabel,
+        holder_member_id: holderMemberId,
+        holder_name: holderName,
+      })
+      .select("id,outing_id,account_label,holder_member_id,holder_name,created_at")
+      .single();
+    if (error) {
+      if (error.code === "23505") {
+        return {
+          ok: false,
+          error: "That account and holder pair is already tracked for this outing.",
+        };
+      }
+      return { ok: false, error: error.message };
+    }
+    revalidateOuting(input.outing_id);
+    return { ok: true, account: data as OutingFundAccount };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to save account." };
+  }
+}
+
+export async function deleteFundAccount(input: {
+  outing_id: string;
+  fund_account_id: string;
+}): Promise<ActionResult> {
+  try {
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, input.outing_id, user.id);
+    if (!owner.ok) return owner;
+
+    const { count } = await supabase
+      .from("contributions")
+      .select("id", { count: "exact", head: true })
+      .eq("outing_id", input.outing_id)
+      .eq("fund_account_id", input.fund_account_id);
+    if ((count ?? 0) > 0) {
+      return {
+        ok: false,
+        error: `This account is referenced by ${count} contribution${count === 1 ? "" : "s"}. Edit or remove those first.`,
+      };
+    }
+
+    const { error } = await supabase
+      .from("outing_fund_accounts")
+      .delete()
+      .eq("id", input.fund_account_id)
+      .eq("outing_id", input.outing_id);
+    if (error) return { ok: false, error: error.message };
+    revalidateOuting(input.outing_id);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Failed to delete account." };
   }
 }
 
@@ -223,7 +407,9 @@ export async function saveContributionCoverage(input: {
   if (noteErr) return { ok: false, error: noteErr };
 
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, input.outing_id, user.id);
+    if (!owner.ok) return owner;
     const row = {
       outing_id: input.outing_id,
       covered_by_member_id: input.covered_by_member_id,
@@ -260,7 +446,9 @@ export async function toggleContributionCoverageRepaid(
   repaid: boolean
 ): Promise<ActionResult> {
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, outingId, user.id);
+    if (!owner.ok) return owner;
     const { error } = await supabase
       .from("contribution_coverages")
       .update({ repaid_at: repaid ? new Date().toISOString() : null })
@@ -279,7 +467,9 @@ export async function deleteContributionCoverage(
   coverageId: string
 ): Promise<ActionResult> {
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, outingId, user.id);
+    if (!owner.ok) return owner;
     const { error } = await supabase
       .from("contribution_coverages")
       .delete()
@@ -321,7 +511,9 @@ export async function saveExpense(input: {
   if (!["equal", "selected", "custom"].includes(input.split_type)) return { ok: false, error: "Invalid split type." };
 
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, input.outing_id, user.id);
+    if (!owner.ok) return owner;
     const { data, error } = await supabase.rpc("save_expense_with_splits", {
       p_outing_id: input.outing_id,
       p_expense_id: input.expense_id ?? null,
@@ -344,7 +536,9 @@ export async function saveExpense(input: {
 
 export async function deleteExpense(expenseId: string, outingId: string): Promise<ActionResult> {
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, outingId, user.id);
+    if (!owner.ok) return owner;
     const { error } = await supabase
       .from("expenses")
       .delete()
@@ -364,7 +558,9 @@ export async function deleteExpense(expenseId: string, outingId: string): Promis
 
 export async function regenerateShareToken(outingId: string): Promise<ActionResult> {
   try {
-    const supabase = await requireUser();
+    const { supabase, user } = await requireUser();
+    const owner = await assertOutingOwner(supabase, outingId, user.id);
+    if (!owner.ok) return owner;
     const { data, error } = await supabase.rpc("regenerate_outing_share_token", {
       p_outing_id: outingId,
     });

@@ -19,6 +19,7 @@ import type {
   Expense,
   ExpenseSplit,
   Outing,
+  OutingFundAccount,
   OutingMember,
 } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -67,7 +68,7 @@ function PublicMasthead({
           onClick={refresh}
           className="inline-flex items-center justify-center gap-xs h-8 px-sm rounded-full bg-white/10 border border-white/15 text-on-primary hover:bg-white/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 shrink-0"
         >
-          <RefreshCw className={cn("w-3.5 h-3.5", isPending && "animate-spin")} aria-hidden="true" />
+          <RefreshCw className={cn("w-3.5 h-3.5 motion-reduce:animate-none", isPending && "animate-spin")} aria-hidden="true" />
           <span className="font-label text-label-sm font-medium">{isPending ? "Refreshing" : "Refresh"}</span>
         </button>
       </div>
@@ -125,6 +126,7 @@ export function PublicOutingView({
   members,
   contributions,
   contributionCoverages = [],
+  fundAccounts = [],
   expenses,
   splits,
 }: {
@@ -132,6 +134,7 @@ export function PublicOutingView({
   members: OutingMember[];
   contributions: Contribution[];
   contributionCoverages?: ContributionCoverage[];
+  fundAccounts?: OutingFundAccount[];
   expenses: Expense[];
   splits: ExpenseSplit[];
 }) {
@@ -159,6 +162,9 @@ export function PublicOutingView({
         contributions={contributions}
         coverages={contributionCoverages}
         currencyCode={outing.currency_code}
+        fundAccounts={fundAccounts}
+        members={members}
+        readOnly
       />
       <MemberStandingsTable
         standings={ledger.member_standings}
@@ -182,6 +188,7 @@ export function PublicOutingView({
       members={members}
       contributions={contributions}
       contributionCoverages={contributionCoverages}
+      fundAccounts={fundAccounts}
       expenses={expenses}
       splits={splits}
       currencyCode={outing.currency_code}
@@ -276,11 +283,13 @@ export function PublicOutingView({
         </div>
 
           <main className="py-lg pb-xl flex flex-col gap-lg">
-            {tab === "overview"
-              ? overviewContent
-              : tab === "ledger"
-                ? ledgerContent
-                : coveragesContent}
+            <div key={tab} className="panel-enter flex flex-col gap-lg">
+              {tab === "overview"
+                ? overviewContent
+                : tab === "ledger"
+                  ? ledgerContent
+                  : coveragesContent}
+            </div>
           </main>
         </div>
       </div>

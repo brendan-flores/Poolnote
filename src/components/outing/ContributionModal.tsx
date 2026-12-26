@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Calendar, CheckCircle2, Landmark, Wallet } from "lucide-react";
 import { DropdownSelect } from "@/components/ui/Dropdown";
 import { toast } from "@/lib/toast";
@@ -8,9 +9,17 @@ import { FormModal } from "@/components/ui/FormModal";
 import { formatMinor, getCurrencyPreset, parseMajorToMinor } from "@/lib/currency";
 import { currentLocalDateISO, isValidISODate } from "@/lib/dates";
 import { paymentMethodLabel } from "@/lib/payment-methods";
-import { AccountCombobox } from "@/components/outing/AccountCombobox";
-import { saveContribution } from "@/app/outings/[id]/actions";
-import type { Contribution, CurrencyCode, MemberStanding, OutingMember } from "@/types/database";
+import { formatFundLocationLabel, resolveHolderDisplay } from "@/lib/validation";
+import { AccountCombobox, type SavedAccountOption } from "@/components/outing/AccountCombobox";
+import { HolderPicker, EMPTY_HOLDER, type HolderValue } from "@/components/outing/HolderPicker";
+import { saveContribution, saveFundAccount } from "@/app/outings/[id]/actions";
+import type {
+  Contribution,
+  CurrencyCode,
+  MemberStanding,
+  OutingFundAccount,
+  OutingMember,
+} from "@/types/database";
 import { cn } from "@/lib/utils";
 
 export function ContributionModal({
@@ -21,6 +30,7 @@ export function ContributionModal({
   members,
   standings,
   potCashRemainingCents,
+  fundAccounts = [],
   existing,
 }: {
   open: boolean;
@@ -30,19 +40,32 @@ export function ContributionModal({
   members: OutingMember[];
   standings: MemberStanding[];
   potCashRemainingCents: number;
+  fundAccounts?: OutingFundAccount[];
   existing?: Contribution | null;
 }) {
   const preset = getCurrencyPreset(currencyCode);
   const isEdit = Boolean(existing);
+  const router = useRouter();
 
   const [memberId, setMemberId] = useState(existing?.member_id ?? members[0]?.id ?? "");
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState(existing?.payment_method ?? "GCash");
   const [destination, setDestination] = useState(existing?.destination ?? "");
+  const [fundAccountId, setFundAccountId] = useState<string | null>(
+    existing?.fund_account_id ?? null
+  );
+  const [holder, setHolder] = useState<HolderValue>(() => ({
+    holder_member_id: existing?.holder_member_id ?? null,
+    holder_name: existing?.holder_name ?? null,
+  }));
   const [date, setDate] = useState(existing?.contributed_at ?? currentLocalDateISO());
   const [note, setNote] = useState(existing?.note ?? "");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [addAccountOpen, setAddAccountOpen] = useState(false);
+  const [newAccountLabel, setNewAccountLabel] = useState("");
+  const [newAccountHolder, setNewAccountHolder] = useState<HolderValue>(EMPTY_HOLDER);
+  const [accountPending, setAccountPending] = useState(false);
 
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
@@ -52,9 +75,17 @@ export function ContributionModal({
       setAmount(existing ? String(existing.amount_cents / preset.scale) : "");
       setMethod(existing?.payment_method ?? "GCash");
       setDestination(existing?.destination ?? "");
+      setFundAccountId(existing?.fund_account_id ?? null);
+      setHolder({
+        holder_member_id: existing?.holder_member_id ?? null,
+        holder_name: existing?.holder_name ?? null,
+      });
       setDate(existing?.contributed_at ?? currentLocalDateISO());
       setNote(existing?.note ?? "");
       setError(null);
+      setAddAccountOpen(false);
+      setNewAccountLabel("");
+      setNewAccountHolder(EMPTY_HOLDER);
     }
   }
 
@@ -82,10 +113,49 @@ export function ContributionModal({
 
   const helper = standingHelper();
   const owesAmount = standing && standing.net_balance_cents < 0 ? -standing.net_balance_cents : 0;
+
+  const membersById = new Map(members.map((m) => [m.id, m]));
+  const holderLabel = resolveHolderDisplay(holder, membersById)?.label ?? null;
   const flowDestination = destination.trim();
-  const flowSummary = flowDestination
-    ? `Via ${paymentMethodLabel(method)} → Held in ${flowDestination}`
-    : `Via ${paymentMethodLabel(method)}`;
+  const flowParts = [
+    holderLabel ? `Held by ${holderLabel}` : null,
+    flowDestination ? (holderLabel ? `in ${flowDestination}` : `Held in ${flowDestination}`) : null,
+  ].filter(Boolean);
+  const flowSummary = `Via ${paymentMethodLabel(method)}${flowParts.length ? ` → ${flowParts.join(" ")}` : ""}`;
+
+  const savedAccountOptions: SavedAccountOption[] = fundAccounts.map((account) => {
+    const accountHolder = resolveHolderDisplay(account, membersById)?.label ?? null;
+    return {
+      accountId: account.id,
+      label: formatFundLocationLabel(account.account_label, accountHolder) || account.account_label,
+      value: account.account_label,
+    };
+  });
+
+  async function handleAddAccount(e: React.FormEvent) {
+    e.preventDefault();
+    const label = newAccountLabel.trim();
+    if (!label || accountPending) return;
+    setAccountPending(true);
+    const res = await saveFundAccount({
+      outing_id: outingId,
+      account_label: label,
+      holder_member_id: newAccountHolder.holder_member_id,
+      holder_name: newAccountHolder.holder_name,
+    });
+    setAccountPending(false);
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(`${res.account.account_label} account added.`);
+    setFundAccountId(res.account.id);
+    setDestination(res.account.account_label);
+    setAddAccountOpen(false);
+    setNewAccountLabel("");
+    setNewAccountHolder(EMPTY_HOLDER);
+    router.refresh();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -93,7 +163,7 @@ export function ContributionModal({
     if (!memberId) { setError("Select a member."); return; }
     if (parsed === null || parsed <= 0) { setError("Enter a valid amount greater than zero."); return; }
     if (!method.trim()) { setError("Select a payment method."); return; }
-    if (!destination.trim()) { setError("Select a destination."); return; }
+    if (!destination.trim() && !fundAccountId) { setError("Select a destination."); return; }
     if (!isValidISODate(date)) { setError("Pick a valid date."); return; }
 
     setPending(true);
@@ -104,7 +174,10 @@ export function ContributionModal({
       amount_input: amount,
       currency_code: currencyCode,
       payment_method: method.trim(),
-      destination: destination.trim(),
+      destination: destination.trim() || null,
+      fund_account_id: fundAccountId,
+      holder_member_id: holder.holder_member_id,
+      holder_name: holder.holder_name,
       note: note || undefined,
       contributed_at: date,
     });
@@ -211,22 +284,100 @@ export function ContributionModal({
           />
         </div>
 
+        {/* Money holder */}
+        <div className="flex flex-col gap-xs">
+          <div className="flex items-center justify-between gap-sm">
+            <label id="contribution-holder-label" className="font-label text-label-md text-on-surface-muted">
+              Money holder
+            </label>
+            <span className="font-label text-label-sm text-on-surface-muted">Who receives &amp; holds funds</span>
+          </div>
+          <HolderPicker
+            id="contribution-holder"
+            members={members}
+            value={holder}
+            onChange={setHolder}
+            ariaLabelledBy="contribution-holder-label"
+          />
+        </div>
+
         {/* Destination */}
         <div className="flex flex-col gap-xs">
           <div className="flex items-center justify-between gap-sm">
             <label id="contribution-destination-label" className="font-label text-label-md text-on-surface-muted">
               Destination
             </label>
-            <span className="font-label text-label-sm text-on-surface-muted">Where funds are held</span>
+            <span className="font-label text-label-sm text-on-surface-muted">Bank or e-wallet account</span>
           </div>
           <AccountCombobox
             id="contribution-destination"
             value={destination}
-            onChange={setDestination}
+            onChange={(v) => {
+              setDestination(v);
+              // Catalog/custom picks are free-text — clear the account link.
+              const match = savedAccountOptions.find((o) => o.value === v);
+              if (!match) setFundAccountId(null);
+            }}
+            onAccountSelect={(accountId) => setFundAccountId(accountId)}
+            selectedAccountId={fundAccountId}
+            savedAccounts={savedAccountOptions}
             icon={Landmark}
             placeholder="Select bank, e-wallet, or cash…"
             ariaLabelledBy="contribution-destination-label"
           />
+          <div className="flex items-center justify-between gap-sm pt-0.5">
+            <span className="font-label text-label-sm text-on-surface-muted">
+              Supports multiple bank &amp; e-wallet accounts
+            </span>
+            <button
+              type="button"
+              onClick={() => setAddAccountOpen((o) => !o)}
+              aria-expanded={addAccountOpen}
+              className="font-label text-label-sm font-semibold text-accent hover:underline shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+            >
+              + Add account
+            </button>
+          </div>
+
+          {addAccountOpen && (
+            <form
+              onSubmit={handleAddAccount}
+              className="bg-table-row-alt border border-outline rounded-lg p-sm flex flex-col gap-sm"
+            >
+              <input
+                type="text"
+                value={newAccountLabel}
+                onChange={(e) => setNewAccountLabel(e.target.value)}
+                placeholder="Bank or e-wallet (e.g., BDO, UnionBank)"
+                maxLength={80}
+                autoFocus
+                className="w-full h-9 px-sm rounded-md bg-surface border border-input-border font-body text-body-sm text-on-surface placeholder:text-placeholder focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              />
+              <HolderPicker
+                members={members}
+                value={newAccountHolder}
+                onChange={setNewAccountHolder}
+                placeholder="Account holder (optional)"
+                ariaLabel="Account holder"
+              />
+              <div className="flex items-center justify-end gap-sm">
+                <button
+                  type="button"
+                  onClick={() => setAddAccountOpen(false)}
+                  className="h-8 px-sm rounded-md font-label text-label-md text-on-surface-muted hover:text-on-surface"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={accountPending || !newAccountLabel.trim()}
+                  className="h-8 px-md rounded-md bg-primary text-on-primary font-label text-label-md font-semibold disabled:opacity-60"
+                >
+                  {accountPending ? "Saving…" : "Save account"}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
 
         {/* Date */}

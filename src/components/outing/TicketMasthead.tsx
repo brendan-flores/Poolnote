@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronLeft, Copy, ExternalLink, Link2 } from "lucide-react";
+import { ChevronLeft, Copy, ExternalLink, Eye, Link2 } from "lucide-react";
 import { formatMinor, getCurrencyPreset } from "@/lib/currency";
 import { TicketMark } from "@/components/brand/TicketMark";
 import type { CurrencyCode, OutingLedger } from "@/types/database";
@@ -72,6 +72,8 @@ export function TicketMasthead({
   onCopy,
   onBack,
   optionsMenu,
+  readOnly = false,
+  organizerLabel = null,
 }: {
   variant: MastheadVariant;
   title: string;
@@ -87,6 +89,9 @@ export function TicketMasthead({
   onCopy: () => void;
   onBack: () => void;
   optionsMenu?: ReactNode;
+  /** Member view: shows a View-only pill + organizer line, hides share strip. */
+  readOnly?: boolean;
+  organizerLabel?: string | null;
 }) {
   const preset = getCurrencyPreset(currencyCode);
   const metaPill = `${currencyCode} · ${preset.symbol}`;
@@ -111,7 +116,14 @@ export function TicketMasthead({
           </span>
         </div>
 
-        {optionsMenu ?? <span className="w-9 h-9 shrink-0" aria-hidden="true" />}
+        {readOnly ? (
+          <span className="inline-flex items-center gap-xs h-8 px-sm rounded-full bg-white/10 border border-white/15 text-masthead-muted shrink-0">
+            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="font-label text-label-sm">View-only</span>
+          </span>
+        ) : (
+          optionsMenu ?? <span className="w-9 h-9 shrink-0" aria-hidden="true" />
+        )}
       </div>
 
       {variant === "overview" ? (
@@ -140,6 +152,16 @@ export function TicketMasthead({
                 </span>
               )}
             </div>
+            {readOnly && organizerLabel && (
+              <p className="font-label text-label-sm text-masthead-muted/80 mt-xs">
+                Organized by{" "}
+                {organizerLabel.startsWith("@") ? (
+                  <span className="font-mono text-mono-sm text-masthead-muted">{organizerLabel}</span>
+                ) : (
+                  organizerLabel
+                )}
+              </p>
+            )}
           </div>
 
           <Perforation />
@@ -169,13 +191,13 @@ export function TicketMasthead({
             </div>
           </div>
 
-          <ShareStrip shareToken={shareToken} copied={copied} onCopy={onCopy} />
+          {!readOnly && <ShareStrip shareToken={shareToken} copied={copied} onCopy={onCopy} />}
         </>
       ) : (
         <>
           {/* Compact variant */}
           <div className="flex items-center justify-between gap-sm mb-sm">
-            <h1 className="font-headline text-xl font-bold tracking-tight text-on-primary truncate">
+            <h1 className="font-headline text-xl font-bold tracking-tight text-on-primary whitespace-normal break-words [overflow-wrap:anywhere]">
               {title}
             </h1>
             <span className="inline-flex items-center px-sm py-xs rounded-md bg-white/10 border border-white/15 font-mono text-mono-sm text-masthead-muted whitespace-nowrap shrink-0 tabular-nums">
@@ -197,7 +219,18 @@ export function TicketMasthead({
             </span>
           </div>
 
-          <ShareStrip shareToken={shareToken} copied={copied} onCopy={onCopy} />
+          {readOnly && organizerLabel && (
+            <p className="font-label text-label-sm text-masthead-muted/80 py-xs">
+              Organized by{" "}
+              {organizerLabel.startsWith("@") ? (
+                <span className="font-mono text-mono-sm text-masthead-muted">{organizerLabel}</span>
+              ) : (
+                organizerLabel
+              )}
+            </p>
+          )}
+
+          {!readOnly && <ShareStrip shareToken={shareToken} copied={copied} onCopy={onCopy} />}
         </>
       )}
     </header>

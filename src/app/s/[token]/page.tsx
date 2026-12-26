@@ -9,6 +9,7 @@ import type {
   ContributionCoverage,
   Expense,
   ExpenseSplit,
+  OutingFundAccount,
   OutingMember,
   Outing,
 } from "@/types/database";
@@ -20,6 +21,7 @@ interface PublicPayload {
   members: OutingMember[];
   contributions: Contribution[];
   contribution_coverages?: ContributionCoverage[];
+  fund_accounts?: OutingFundAccount[];
   expenses: Expense[];
   expense_splits: ExpenseSplit[];
 }
@@ -67,6 +69,7 @@ export default async function PublicOutingPage({
       members={payload.members}
       contributions={payload.contributions}
       contributionCoverages={payload.contribution_coverages ?? []}
+      fundAccounts={payload.fund_accounts ?? []}
       expenses={payload.expenses}
       splits={payload.expense_splits}
     />
